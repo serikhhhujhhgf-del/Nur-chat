@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NUR CHAT</title>
+<style>
+body{margin:0;background:#101923;color:white;font-family:Arial}
+header{background:#087e70;padding:22px;font-size:26px;font-weight:bold}
+main{text-align:center;padding:25px}
+input{padding:15px;width:85%;border:0;border-radius:10px}
+button{padding:15px;background:#08a88d;color:white;border:0;border-radius:10px;margin-top:15px}
+</style>
+</head>
+<body>
+<header>🌙 NUR CHAT</header>
+<main>
+<h2>Добро пожаловать!</h2>
+<p>Твой международный мессенджер</p>
+<input id="name" placeholder="Введи своё имя">
+<br>
+<button onclick="start()">Начать общение</button>
+<h3 id="result"></h3>
+</main>
+<script>
+function start(){
+let n=document.getElementById('name').value.trim();
+if(!n){alert('Введи имя');return}
+document.getElementById('result').innerText='Добро пожаловать, '+n+'!';
+}
+</script>
+</body>
+</html>
