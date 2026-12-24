@@ -2,31 +2,53 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NUR CHAT</title>
 <style>
-body{margin:0;background:#101923;color:white;font-family:Arial}
-header{background:#087e70;padding:22px;font-size:26px;font-weight:bold}
-main{text-align:center;padding:25px}
-input{padding:15px;width:85%;border:0;border-radius:10px}
-button{padding:15px;background:#08a88d;color:white;border:0;border-radius:10px;margin-top:15px}
+body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center}
+header{background:#087eaa;padding:25px;font-size:28px;font-weight:bold}
+main{padding:25px;max-width:500px;margin:auto}
+input{width:90%;padding:15px;margin:10px 0;border:0;border-radius:10px;font-size:17px}
+button{width:100%;padding:15px;margin:10px 0;border:0;border-radius:10px;background:#08a6d6;color:white;font-size:18px}
+#chat{display:none}
+#messages{height:45vh;overflow:auto;background:#1c293b;padding:10px;border-radius:10px}
+.msg{background:#087eaa;padding:12px;margin:8px;border-radius:10px;text-align:left}
 </style>
 </head>
 <body>
-<header>🌙 NUR CHAT</header>
+<header>NUR CHAT</header>
 <main>
+<section id="welcome">
 <h2>Добро пожаловать!</h2>
-<p>Твой международный мессенджер</p>
-<input id="name" placeholder="Введи своё имя">
-<br>
-<button onclick="start()">Начать общение</button>
-<h3 id="result"></h3>
+<p>Твой новый мессенджер</p>
+<input id="name" placeholder="Введите ваше имя">
+<button onclick="startChat()">Начать общение</button>
+</section>
+<section id="chat">
+<h2 id="hello"></h2>
+<div id="messages"></div>
+<input id="message" placeholder="Ваше сообщение">
+<button onclick="sendMessage()">Отправить</button>
+<button onclick="location.reload()">Выйти</button>
+</section>
 </main>
 <script>
-function start(){
+function startChat(){
 let n=document.getElementById('name').value.trim();
-if(!n){alert('Введи имя');return}
-document.getElementById('result').innerText='Добро пожаловать, '+n+'!';
+if(!n){alert('Введите имя');return;}
+document.getElementById('hello').textContent='Привет, '+n+'!';
+document.getElementById('welcome').style.display='none';
+document.getElementById('chat').style.display='block';
+}
+function sendMessage(){
+let input=document.getElementById('message');
+let value=input.value.trim();
+if(!value)return;
+let item=document.createElement('div');
+item.className='msg';
+item.textContent=value;
+document.getElementById('messages').appendChild(item);
+input.value='';
 }
 </script>
 </body>
