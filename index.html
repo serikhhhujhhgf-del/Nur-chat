@@ -1,103 +1,197 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NUR CHAT</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
-main{max-width:520px;margin:35px auto;padding:20px}
-h1{text-align:center;color:#58d6a5}
-input,button{box-sizing:border-box;width:100%;padding:14px;margin:7px 0;border:0;border-radius:9px;font-size:16px}
-input{background:#263449;color:white}
-button{background:#28b98b;color:#071b16;font-weight:bold}
-#chat{display:none}
-#messages{height:48vh;overflow:auto;background:#1b293c;padding:12px;border-radius:10px}
-.msg{padding:9px;margin:7px 0;background:#30445c;border-radius:8px;overflow-wrap:anywhere}
-small{color:#a8c4d4}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NUR CHAT</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #101827;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    .box {
+      max-width: 430px;
+      margin: 35px auto;
+      padding: 22px;
+      background: #1e293b;
+      border-radius: 16px;
+    }
+    h1 { text-align: center; color: #38bdf8; }
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px;
+      margin: 7px 0;
+      border: 0;
+      border-radius: 9px;
+      font-size: 16px;
+    }
+    input { background: #f1f5f9; color: #111827; }
+    button {
+      background: #0284c7;
+      color: white;
+      font-weight: bold;
+    }
+    button:active { opacity: .7; }
+    #chat { display: none; }
+    #messages {
+      height: 300px;
+      overflow-y: auto;
+      background: #0f172a;
+      padding: 10px;
+      border-radius: 10px;
+      overflow-wrap: anywhere;
+    }
+    .message {
+      padding: 9px;
+      margin: 7px 0;
+      background: #334155;
+      border-radius: 8px;
+    }
+    #status { color: #fbbf24; }
+  </style>
 </head>
 <body>
-<main>
-<h1>NUR CHAT</h1>
-<section id="auth">
-<h3>Регистрация или вход</h3>
-<input id="email" type="email" placeholder="Твоя почта">
-<input id="password" type="password" placeholder="Пароль">
-<button onclick="signup()">Регистрация</button>
-<button onclick="login()">Войти</button>
-<p id="status"></p>
-</section>
-<section id="chat">
-<h3>Общий чат</h3>
-<div id="messages"></div>
-<input id="message" placeholder="Напиши сообщение">
-<button onclick="sendMessage()">Отправить</button>
-<button onclick="logout()">Выйти</button>
-</section>
-</main>
-<script>
-const SUPABASE_URL="https://jqmleutsjmoxkfdqgefl.supabase.co";
-const SUPABASE_KEY="sb_publishable_iMoOMFODzsNVs3FrVIbGog_6mAinmqh";
-const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let channel=null;
+  <div class="box">
+    <h1>🌙 NUR CHAT</h1>
 
-async function signup(){
- const {error}=await db.auth.signUp({
-  email:email.value.trim(),
-  password:password.value
- });
- status.textContent=error?error.message:"Проверь почту для подтверждения регистрации.";
+    <section id="auth">
+      <h3>Регистрация и вход</h3>
+      <input id="email" type="email" placeholder="Ваша электронная почта">
+      <input id="password" type="password" placeholder="Пароль (минимум 6 символов)">
+      <button id="register">Регистрация</button>
+      <button id="login">Войти</button>
+      <p id="status"></p>
+    </section>
+
+    <section id="chat">
+      <h3>Общий чат NUR CHAT</h3>
+      <div id="messages"></div>
+      <input id="message" placeholder="Напишите сообщение">
+      <button id="send">Отправить</button>
+      <button id="logout">Выйти</button>
+    </section>
+  </div>
+
+<script>
+const SUPABASE_URL = "https://jqmleutsjmoxkfdqgefl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_iMoOMFODzsNVs3FrVIbGog_6mAinmqh";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const el = id => document.getElementById(id);
+
+function status(text) {
+  el("status").textContent = text;
 }
-async function login(){
- const {data,error}=await db.auth.signInWithPassword({
-  email:email.value.trim(),
-  password:password.value
- });
- if(error){status.textContent=error.message;return;}
- openChat(data.user);
+
+el("register").addEventListener("click", async () => {
+  const email = el("email").value.trim();
+  const password = el("password").value;
+
+  if (!email || password.length < 6) {
+    status("Введите почту и пароль минимум из 6 символов.");
+    return;
+  }
+
+  status("Регистрируем...");
+  const { data, error } = await db.auth.signUp({ email, password });
+
+  if (error) return status(error.message);
+
+  if (!data.session) {
+    status("Проверьте почту и подтвердите регистрацию.");
+    return;
+  }
+
+  status("Регистрация успешна!");
+  openChat();
+});
+
+el("login").addEventListener("click", async () => {
+  const email = el("email").value.trim();
+  const password = el("password").value;
+
+  status("Входим...");
+  const { error } = await db.auth.signInWithPassword({ email, password });
+
+  if (error) return status(error.message);
+
+  openChat();
+});
+
+async function openChat() {
+  el("auth").style.display = "none";
+  el("chat").style.display = "block";
+  await loadMessages();
+
+  db.channel("public-chat")
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "messages"
+    }, loadMessages)
+    .subscribe();
 }
-async function logout(){
- await db.auth.signOut();
- if(channel) await db.removeChannel(channel);
- chat.style.display="none";
- auth.style.display="block";
+
+async function loadMessages() {
+  const { data, error } = await db
+    .from("messages")
+    .select("*")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    el("messages").textContent =
+      "Ошибка загрузки: " + error.message;
+    return;
+  }
+
+  el("messages").innerHTML = "";
+
+  data.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "message";
+    div.textContent = (item.email || "Участник") + ": " + item.content;
+    el("messages").appendChild(div);
+  });
+
+  el("messages").scrollTop = el("messages").scrollHeight;
 }
-async function openChat(user){
- auth.style.display="none";
- chat.style.display="block";
- await loadMessages();
- channel=db.channel("public-chat")
- .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},loadMessages)
- .subscribe();
-}
-async function loadMessages(){
- const {data,error}=await db.from("messages")
- .select("*").order("created_at",{ascending:true}).limit(100);
- if(error){messages.innerHTML="Ошибка: "+error.message;return;}
- messages.innerHTML="";
- data.forEach(m=>{
-  const div=document.createElement("div");
-  div.className="msg";
-  div.textContent=m.content;
-  messages.appendChild(div);
- });
- messages.scrollTop=messages.scrollHeight;
-}
-async function sendMessage(){
- const text=message.value.trim();
- if(!text)return;
- const {data:{user}}=await db.auth.getUser();
- const {error}=await db.from("messages").insert({
-  user_id:user.id,content:text
- });
- if(error){alert(error.message);return;}
- message.value="";
- await loadMessages();
-}
-db.auth.getSession().then(({data})=>{
- if(data.session)openChat(data.session.user);
+
+el("send").addEventListener("click", async () => {
+  const content = el("message").value.trim();
+  if (!content) return;
+
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return alert("Сначала войдите.");
+
+  const { error } = await db.from("messages").insert({
+    content: content,
+    email: user.email
+  });
+
+  if (error) {
+    alert("Не отправлено: " + error.message);
+    return;
+  }
+
+  el("message").value = "";
+  await loadMessages();
+});
+
+el("logout").addEventListener("click", async () => {
+  await db.auth.signOut();
+  el("chat").style.display = "none";
+  el("auth").style.display = "block";
+  status("Вы вышли из аккаунта.");
+});
+
+db.auth.getSession().then(({ data }) => {
+  if (data.session) openChat();
 });
 </script>
 </body>
