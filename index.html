@@ -114,6 +114,7 @@ const aiHistory = [];
 
 let currentUser = null, activeChatId = null, activePartnerId = null;
 let peerConnection = null, localStream = null, callChannel = null;
+let pendingIceCandidates = [];
 const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 const inviteFromUrl = new URLSearchParams(location.search).get("invite");
 
@@ -165,7 +166,7 @@ async function sendCallSignal(type,payload,to=activePartnerId) {
   if(error) throw error;
 }
 function endCallLocal() {
-  if(peerConnection) peerConnection.close(); peerConnection=null;
+  if(peerConnection) peerConnection.close(); peerConnection=null; pendingIceCandidates=[];
   if(localStream) localStream.getTracks().forEach(t=>t.stop()); localStream=null;
   el("localVideo").srcObject=null; el("remoteVideo").srcObject=null;
   el("localVideo").style.display="none"; el("remoteVideo").style.display="none";
@@ -174,7 +175,7 @@ function endCallLocal() {
 async function makePeer(to,type) {
   localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==="video"});
   if(type==="video"){el("localVideo").srcObject=localStream;el("localVideo").style.display="block";}
-  peerConnection=new RTCPeerConnection(rtcConfig);
+  peerConnection=new RTCPeerConnection(rtcConfig); pendingIceCandidates=[];
   localStream.getTracks().forEach(t=>peerConnection.addTrack(t,localStream));
   peerConnection.ontrack=e=>{el("remoteVideo").srcObject=e.streams[0];if(e.streams[0].getVideoTracks().length)el("remoteVideo").style.display="block";};
   peerConnection.onicecandidate=e=>{if(e.candidate)sendCallSignal("ice",e.candidate.toJSON(),to).catch(x=>chatStatus(x.message));};
@@ -201,13 +202,17 @@ async function receiveCallSignal(s) {
       activeChatId=s.chat_id;activePartnerId=s.sender_id;el("chatSelect").value=s.chat_id;
       await makePeer(s.sender_id,video?"video":"audio");
       await peerConnection.setRemoteDescription(new RTCSessionDescription(s.payload.sdp));
+      for(const candidate of pendingIceCandidates.splice(0)){try{await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));}catch(_){}}
       const answer=await peerConnection.createAnswer();await peerConnection.setLocalDescription(answer);
       await sendCallSignal("answer",{sdp:answer},s.sender_id);chatStatus("Звонок подключается...");
     }catch(e){endCallLocal();chatStatus("Не удалось принять звонок: "+e.message);}
   } else if(s.signal_type==="answer"&&peerConnection) {
-    await peerConnection.setRemoteDescription(new RTCSessionDescription(s.payload.sdp));chatStatus("Звонок подключён.");
+    await peerConnection.setRemoteDescription(new RTCSessionDescription(s.payload.sdp));
+    for(const candidate of pendingIceCandidates.splice(0)){try{await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));}catch(_){}}
+    chatStatus("Звонок подключён.");
   } else if(s.signal_type==="ice"&&peerConnection&&s.payload) {
-    try{await peerConnection.addIceCandidate(new RTCIceCandidate(s.payload));}catch(_){}
+    if(peerConnection.remoteDescription){try{await peerConnection.addIceCandidate(new RTCIceCandidate(s.payload));}catch(_){}}
+    else pendingIceCandidates.push(s.payload);
   } else if(s.signal_type==="hangup"||s.signal_type==="reject") {
     endCallLocal();chatStatus(s.signal_type==="reject"?"Друг отклонил звонок.":"Друг завершил звонок.");
   }
@@ -276,11 +281,9 @@ async function openChat() {
 }
 
 async function loadMessages() {
-  const { data, error } = await db
-    .from("messages")
-    .select("*")
-    .eq("chat_id", activeChatId)
-    .order("created_at", { ascending: true });
+  let query = db.from("messages").select("*");
+  query = activeChatId ? query.eq("chat_id", activeChatId) : query.is("chat_id", null);
+  const { data, error } = await query.order("created_at", { ascending: true });
 
   if (error) {
     el("messages").textContent =
