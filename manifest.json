@@ -7,13 +7,15 @@
   "start_url": "/Nur-chat/",
   "scope": "/Nur-chat/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#071426",
   "theme_color": "#071426",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "nur-chat-cover.svg",
-      "sizes": "any",
+      "sizes": "192x192 512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
