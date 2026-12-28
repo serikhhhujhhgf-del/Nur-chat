@@ -55,6 +55,42 @@
       border-radius: 8px;
     }
     #status { color: #fbbf24; }
+ 
+    body { padding:12px; background:radial-gradient(ellipse at top,#12345a 0,#0a1425 52%,#060c17 100%); }
+    .box { max-width:1100px; margin:16px auto; padding:18px; background:rgba(15,28,48,.94); border:1px solid #284563; border-radius:24px; box-shadow:0 22px 70px #0008; }
+    .brand-cover { width:min(100%,220px); }
+    .app-shell { display:none; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:4px 4px 18px; border-bottom:1px solid #29415d; }
+    .brand-mini,.profile-chip,.side-card,.conversation-head,.composer,.join-row { display:flex; align-items:center; }
+    .brand-mini { gap:10px; }.brand-mini img { width:48px;height:48px;border-radius:13px;object-fit:cover; }
+    .brand-mini b { display:block;font-size:20px;letter-spacing:1.5px;color:#8be2ff; }.brand-mini small,.side-card small { display:block;color:#8ca9c5;font-size:11px;margin-top:3px; }
+    .profile-chip { gap:8px;color:#c9d9eb;font-size:12px; }.online-dot { width:9px;height:9px;background:#35df9a;border-radius:50%;box-shadow:0 0 10px #35df9a; }
+    .logout-btn { width:auto;margin:0;padding:9px 13px;background:#263c57;border:1px solid #46617e;font-size:12px; }
+    .workspace { display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;padding-top:16px;min-height:590px; }
+    .sidebar { position:relative;padding:16px;background:#101f34;border:1px solid #263f5d;border-radius:18px; }
+    .side-heading { display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:17px;margin-bottom:18px; }
+    .live-pill { font-size:9px;letter-spacing:1px;color:#54e5b0;background:#123d3a;padding:5px 8px;border-radius:20px; }
+    .primary-action { background:linear-gradient(100deg,#087fc2,#1761bd);border:1px solid #69cfff;box-shadow:0 7px 20px #087fc244; }
+    .side-hint { color:#91a9c4;font-size:11px;margin:3px 0 8px; }.invite-status {color:#8be2ff;font-size:11px;overflow-wrap:anywhere;}
+    .join-row { gap:6px; }.join-row input { min-width:0;margin:5px 0;padding:11px;font-size:13px; }.join-btn { width:auto;margin:5px 0;padding:11px 13px;font-size:12px; }
+    .field-label { display:block;color:#9bb2cb;font-size:11px;margin:18px 0 7px; }
+    #chatSelect { width:100%;padding:12px;background:#1b304a;color:#fff;border:1px solid #3a5878;border-radius:10px;margin-bottom:14px; }
+    .side-card { gap:11px;padding:12px;background:#1a3451;border:1px solid #315579;border-radius:12px; }.side-icon {font-size:22px;}.side-card b {font-size:13px;}
+    .side-footer {position:absolute;bottom:14px;left:16px;color:#6485a6;font-size:10px;}.side-footer span {color:#39bdf8;}
+    .conversation { min-width:0;display:flex;flex-direction:column;padding:16px;background:linear-gradient(160deg,#132943,#0d1b2e);border:1px solid #294765;border-radius:18px; }
+    .conversation-head { gap:11px;padding-bottom:14px;border-bottom:1px solid #2a4059; }.chat-avatar {display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:linear-gradient(140deg,#2bb9ef,#1556a8);font-weight:900;font-size:22px;box-shadow:0 0 18px #22a8e944;}
+    .chat-heading {min-width:0;flex:1;}.chat-heading h3 {margin:0;font-size:16px;color:#f0f8ff;}.chat-heading p {margin:4px 0 0;color:#86a6c5;font-size:11px;}
+    .call-actions {display:flex;gap:6px;align-items:center;}.call-btn {width:38px;height:38px;margin:0;padding:0;border-radius:12px;background:#174b6e;border:1px solid #3c91c2;font-size:17px;}.hangup-btn {width:auto;margin:0;padding:9px;background:#a52d3a;font-size:11px;}
+    .welcome-strip {margin:14px 0;padding:11px 13px;border-radius:11px;background:#123c58;color:#b9eaff;font-size:12px;}.welcome-strip span {color:#ffe08a;margin-right:6px;}
+    #messages {flex:1;min-height:260px;max-height:440px;height:auto;overflow-y:auto;background:radial-gradient(ellipse at top,#12263e,#0a1626);padding:12px;border:1px solid #223c58;border-radius:14px;overflow-wrap:anywhere;}
+    .message {max-width:85%;width:fit-content;padding:10px 13px;margin:8px 0;background:#203d5b;border:1px solid #315778;border-radius:4px 14px 14px 14px;color:#edf7ff;font-size:14px;line-height:1.45;}
+    .chat-status {min-height:16px;margin:7px 2px;color:#f6cf75;font-size:11px;}.incoming-call {color:#f6cf75;font-size:12px;}
+    .composer {gap:8px;padding:8px;background:#0a1727;border:1px solid #31506f;border-radius:15px;}.composer input {flex:1;min-width:0;margin:0;padding:13px;background:#172b42;color:#fff;border:1px solid #2b4867;}.composer input::placeholder {color:#829bb5;}
+    .ai-btn,.send-btn {width:auto;min-width:48px;margin:0;padding:12px;border-radius:11px;}.ai-btn {background:#493c83;border:1px solid #8172c6;font-size:12px;}.send-btn {background:linear-gradient(135deg,#27b8ee,#1264c2);font-size:18px;}
+    .composer-note {text-align:center;color:#567694;font-size:10px;padding-top:8px;}
+    #status {color:#fbbf24;}
+    @media(max-width:720px) { body{padding:0}.box{margin:0;padding:12px;border-radius:0;min-height:100vh}.workspace{grid-template-columns:1fr;gap:10px;min-height:0}.sidebar{padding:12px}.side-footer{position:static;margin-top:12px}.conversation{min-height:55vh;padding:11px}.topbar{padding-bottom:12px}.brand-mini b{font-size:17px}.profile-chip{font-size:10px}.logout-btn{padding:8px}.call-btn{width:34px;height:34px}.message{max-width:94%} }
+
   </style>
 </head>
 <body>
@@ -79,30 +115,51 @@
       <p style="font-size:12px;color:#cbd5e1">Для входа через соцсети соответствующий сервис должен быть подключён в настройках NUR CHAT. Instagram не поддерживает прямой стандартный вход через Supabase.</p>
     </section>
 
-    <section id="chat">
-      <h3>Чаты и звонки</h3>
-      <button id="createInvite" style="display:block!important;visibility:visible!important;background:#16a34a;color:#fff;font-size:18px;font-weight:800;border:2px solid #86efac">➕ Добавить друга</button>
-      <p id="inviteStatus" style="color:#7dd3fc;overflow-wrap:anywhere"></p>
-      <input id="inviteCode" placeholder="Код приглашения друга">
-      <button id="joinInvite">Присоединиться по коду</button>
-      <select id="chatSelect" style="width:100%;padding:12px;margin:7px 0;border-radius:9px"><option value="">Общий чат</option></select>
-      <div id="callControls" style="display:none">
-        <p id="partnerLabel" style="color:#bae6fd"></p>
-        <button id="voiceCall">Голосовой звонок</button>
-        <button id="videoCall">Видеозвонок</button>
-        <button id="hangup" style="background:#b91c1c;display:none">Завершить звонок</button>
+    <section id="chat" class="app-shell">
+      <header class="topbar">
+        <div class="brand-mini"><img src="nur-chat-cover.svg" alt=""><div><b>NUR CHAT</b><small>Общайся • Звони • Дружи</small></div></div>
+        <div class="profile-chip"><span class="online-dot"></span><span>Вы в сети</span><button id="logout" class="logout-btn">Выйти</button></div>
+      </header>
+      <div class="workspace">
+        <aside class="sidebar">
+          <div class="side-heading"><span>Мои чаты</span><span class="live-pill">ONLINE</span></div>
+          <button id="createInvite" class="primary-action">＋ Добавить друга</button>
+          <p class="side-hint">Пригласите друга по личной ссылке</p>
+          <p id="inviteStatus" class="invite-status"></p>
+          <div class="join-row">
+            <input id="inviteCode" placeholder="Код приглашения">
+            <button id="joinInvite" class="join-btn">Войти</button>
+          </div>
+          <label class="field-label" for="chatSelect">Выберите переписку</label>
+          <select id="chatSelect"><option value="">Общий чат</option></select>
+          <div class="side-card"><span class="side-icon">🌐</span><div><b>Общий чат</b><small>Общение сообщества</small></div></div>
+          <div class="side-footer">NUR CHAT <span>·</span> всегда на связи</div>
+        </aside>
+        <main class="conversation">
+          <div class="conversation-head">
+            <div class="chat-avatar">N</div>
+            <div class="chat-heading"><h3 id="chatTitle">Общий чат NUR CHAT</h3><p id="partnerLabel">Сообщество NUR CHAT</p></div>
+            <div id="callControls" class="call-actions" style="display:none">
+              <button id="voiceCall" class="call-btn" title="Голосовой звонок">☎</button>
+              <button id="videoCall" class="call-btn" title="Видеозвонок">▣</button>
+              <button id="hangup" class="hangup-btn" style="display:none">Завершить</button>
+            </div>
+          </div>
+          <div class="welcome-strip"><span>✦</span> Добро пожаловать в NUR CHAT. Начните общение!</div>
+          <p id="incomingCall" class="incoming-call"></p>
+          <video id="remoteVideo" autoplay playsinline style="display:none;width:100%;max-height:260px;background:#000;border-radius:14px"></video>
+          <video id="localVideo" autoplay muted playsinline style="display:none;width:100%;max-height:180px;background:#000;border-radius:14px"></video>
+          <audio id="remoteAudio" autoplay></audio>
+          <div id="messages" aria-live="polite"></div>
+          <p id="chatStatus" class="chat-status" aria-live="polite"></p>
+          <div class="composer">
+            <input id="message" placeholder="Напишите сообщение..." autocomplete="off">
+            <button id="askAI" class="ai-btn" title="Спросить NUR AI">✦ AI</button>
+            <button id="send" class="send-btn" aria-label="Отправить сообщение">➤</button>
+          </div>
+          <div class="composer-note">Ваше общение начинается здесь</div>
+        </main>
       </div>
-      <p id="incomingCall" style="color:#fbbf24"></p>
-      <audio id="remoteAudio" autoplay></audio>
-      <video id="remoteVideo" autoplay playsinline style="display:none;width:100%;background:#000"></video>
-      <video id="localVideo" autoplay muted playsinline style="display:none;width:100%;background:#000"></video>
-      <h3 id="chatTitle">Общий чат NUR CHAT</h3>
-      <div id="messages"></div>
-      <p id="chatStatus" style="color:#fbbf24;min-height:20px"></p>
-      <input id="message" placeholder="Напишите сообщение">
-      <button id="send">Отправить сообщение</button>
-      <button id="askAI">Спросить NUR AI</button>
-      <button id="logout">Выйти</button>
     </section>
   </div>
 
