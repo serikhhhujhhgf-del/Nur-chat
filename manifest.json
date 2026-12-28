@@ -1,0 +1,21 @@
+{
+  "id": "/Nur-chat/",
+  "name": "NUR CHAT",
+  "short_name": "NUR CHAT",
+  "description": "Общайся, звони, дружи",
+  "lang": "ru",
+  "start_url": "/Nur-chat/",
+  "scope": "/Nur-chat/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071426",
+  "theme_color": "#071426",
+  "icons": [
+    {
+      "src": "nur-chat-cover.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
