@@ -341,7 +341,7 @@ el("send").addEventListener("click", async () => {
     }
 
     el("message").value = "";
-    chatStatus("Сообщение отправлено в общий чат.");
+    chatStatus(activeChatId ? "Сообщение отправлено в личный чат." : "Сообщение отправлено в общий чат.");
     await loadMessages();
   } catch (error) {
     chatStatus("Ошибка чата: " + (error?.message || String(error)));
