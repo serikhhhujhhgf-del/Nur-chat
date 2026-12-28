@@ -280,10 +280,10 @@ function showPage(page, updateHash=true) {
     if(create.parentElement!==sidebar){
       sidebar.insertBefore(create,el("inviteStatus"));
       sidebar.insertBefore(el("inviteStatus"),el("inviteCode").closest(".join-row"));
-      sidebar.insertBefore(el("inviteCode").closest(".join-row"),el("chatSelect").parentElement||el("chatSelect"));
+      sidebar.insertBefore(el("inviteCode").closest(".join-row"),document.querySelector('label[for="chatSelect"]'));
     }
     const composer=el("message").closest(".composer");
-    if(composer && composer.parentElement!==document.querySelector(".conversation"))document.querySelector(".conversation").appendChild(composer);
+    if(composer && composer.parentElement!==document.querySelector(".conversation"))document.querySelector(".conversation").insertBefore(composer,document.querySelector(".composer-note"));
     const note=document.querySelector(".composer-note");
     if(note && note.parentElement!==document.querySelector(".conversation"))document.querySelector(".conversation").appendChild(note);
   }
