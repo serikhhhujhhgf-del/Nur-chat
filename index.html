@@ -338,7 +338,9 @@ el("register").addEventListener("click", async () => {
   }
 
   status("Регистрируем...");
-  const { data, error } = await db.auth.signUp({ email, password });
+  let data, error;
+  try { ({ data, error } = await db.auth.signUp({ email, password })); }
+  catch (e) { return status("Ошибка регистрации: " + (e?.message || String(e))); }
 
   if (error) return status(error.message);
 
@@ -373,7 +375,9 @@ el("login").addEventListener("click", async () => {
   }
 
   status("Входим...");
-  const { error } = await db.auth.signInWithPassword({ email, password });
+  let error;
+  try { ({ error } = await db.auth.signInWithPassword({ email, password })); }
+  catch (e) { return status("Ошибка входа: " + (e?.message || String(e))); }
 
   if (error) return status(error.message);
 
@@ -386,7 +390,6 @@ async function openChat() {
   el("chat").style.display = "block";
   await refreshChatList(); watchCalls();
   if(inviteFromUrl){const {data,error}=await db.rpc("join_chat_by_invite",{p_invite_code:inviteFromUrl});if(!error){activeChatId=data;await refreshChatList();el("chatSelect").value=data;await selectChat(data);}else chatStatus(error.message);}
-  await loadMessages();
 
   db.channel("public-chat")
     .on("postgres_changes", {
@@ -419,6 +422,13 @@ async function loadMessages() {
 
   el("messages").scrollTop = el("messages").scrollHeight;
 }
+
+el("message").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    el("send").click();
+  }
+});
 
 el("send").addEventListener("click", async () => {
   const content = el("message").value.trim();
@@ -496,7 +506,8 @@ el("askAI").addEventListener("click", async () => {
     const { error: saveError } = await db.from("messages").insert({
       content: result.data.answer,
       email: "NUR AI",
-      user_id: user.id
+      user_id: user.id,
+      chat_id: activeChatId
     });
     if (saveError) {
       chatStatus("ИИ ответил, но не удалось сохранить ответ: " + saveError.message);
