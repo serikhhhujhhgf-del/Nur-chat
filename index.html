@@ -71,6 +71,7 @@
     <section id="chat">
       <h3>Общий чат NUR CHAT</h3>
       <div id="messages"></div>
+      <p id="chatStatus" style="color:#fbbf24;min-height:20px"></p>
       <input id="message" placeholder="Напишите сообщение">
       <button id="send">Отправить</button>
       <button id="logout">Выйти</button>
@@ -88,6 +89,12 @@ const el = id => document.getElementById(id);
 function status(text) {
   el("status").textContent = text;
 }
+
+function chatStatus(text) {
+  el("chatStatus").textContent = text;
+}
+
+const aiHistory = [];
 
 el("register").addEventListener("click", async () => {
   const email = el("email").value.trim();
@@ -169,18 +176,59 @@ el("send").addEventListener("click", async () => {
   const { data: { user } } = await db.auth.getUser();
   if (!user) return alert("Сначала войдите.");
 
+  el("send").disabled = true;
+  chatStatus("Отправляем сообщение...");
   const { error } = await db.from("messages").insert({
     content: content,
     email: user.email
   });
 
   if (error) {
-    alert("Не отправлено: " + error.message);
+    chatStatus("Не отправлено: " + error.message);
+    el("send").disabled = false;
     return;
   }
 
   el("message").value = "";
   await loadMessages();
+
+  const history = aiHistory.slice(-10);
+  aiHistory.push({ role: "user", content });
+  chatStatus("NUR AI думает...");
+
+  const { data: aiData, error: aiError } = await db.functions.invoke("nur-chat-ai", {
+    body: { message: content, history }
+  });
+
+  if (aiError) {
+    chatStatus("Ошибка ИИ: " + aiError.message);
+    el("send").disabled = false;
+    return;
+  }
+  if (aiData?.error) {
+    chatStatus("Ошибка ИИ: " + aiData.error);
+    el("send").disabled = false;
+    return;
+  }
+  if (!aiData?.answer) {
+    chatStatus("ИИ не вернул ответ. Попробуйте ещё раз.");
+    el("send").disabled = false;
+    return;
+  }
+
+  aiHistory.push({ role: "assistant", content: aiData.answer });
+  const { error: saveAiError } = await db.from("messages").insert({
+    content: aiData.answer,
+    email: "NUR AI"
+  });
+
+  if (saveAiError) {
+    chatStatus("ИИ ответил, но не удалось сохранить ответ: " + saveAiError.message);
+  } else {
+    chatStatus("NUR AI ответил.");
+    await loadMessages();
+  }
+  el("send").disabled = false;
 });
 
 el("logout").addEventListener("click", async () => {
