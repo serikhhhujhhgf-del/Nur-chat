@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900">
+<defs>
+ <radialGradient id="bg"><stop stop-color="#123d75"/><stop offset="1" stop-color="#07101f"/></radialGradient>
+ <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#72e5ff"/><stop offset=".5" stop-color="#1688e8"/><stop offset="1" stop-color="#0642a5"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fff1a6"/><stop offset="1" stop-color="#c58a24"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="900" height="900" rx="90" fill="url(#bg)"/>
+<circle cx="450" cy="385" r="285" fill="none" stroke="#238bd4" stroke-width="3" opacity=".55"/>
+<ellipse cx="450" cy="385" rx="340" ry="125" fill="none" stroke="#52caff" stroke-width="5" opacity=".7" transform="rotate(-22 450 385)"/>
+<circle cx="450" cy="385" r="190" fill="#0b2546" stroke="#45bfff" stroke-width="5"/>
+<path d="M280 390 Q330 270 445 275 Q555 280 615 375 Q550 360 505 415 Q440 485 355 455Z" fill="#1678bd" opacity=".8"/>
+<path d="M300 430 Q390 500 505 440 Q565 410 610 420 Q550 535 420 550 Q335 520 300 430Z" fill="#0d4e8e" opacity=".9"/>
+<path d="M450 190 Q510 125 570 190 L545 190 L545 225 L475 225 L475 190Z" fill="url(#gold)" stroke="#ffe8a0" stroke-width="6"/>
+<path d="M270 300 Q270 235 340 235 H560 Q630 235 630 305 V455 Q630 525 560 525 H405 L320 590 V525 Q270 515 270 455Z" fill="url(#blue)" stroke="#a6edff" stroke-width="10" filter="url(#glow)"/>
+<text x="450" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="90" font-weight="900" fill="white" letter-spacing="2">NUR</text>
+<text x="450" y="490" text-anchor="middle" font-family="Arial,sans-serif" font-size="76" font-weight="900" fill="white" letter-spacing="1">CHAT</text>
+<path d="M625 570 Q625 535 665 535 H760 Q800 535 800 575 V640 Q800 680 760 680 H710 L665 720 V680 Q625 680 625 640Z" fill="#f8fbff" stroke="#9ddcff" stroke-width="8"/>
+<circle cx="690" cy="610" r="10" fill="#1688e8"/><circle cx="720" cy="610" r="10" fill="#1688e8"/><circle cx="750" cy="610" r="10" fill="#1688e8"/>
+<text x="450" y="770" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#d9f4ff">ОБЩАЙСЯ • ЗВОНИ • ДРУЖИ</text>
+<text x="450" y="825" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" fill="#e8c875">ВСЕГДА НА СВЯЗИ</text>
+</svg>
