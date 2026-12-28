@@ -82,7 +82,7 @@
     .conversation { min-width:0;display:flex;flex-direction:column;padding:16px;background:linear-gradient(160deg,#132943,#0d1b2e);border:1px solid #294765;border-radius:18px; }
     .conversation-head { gap:11px;padding-bottom:14px;border-bottom:1px solid #2a4059; }.chat-avatar {display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:linear-gradient(140deg,#2bb9ef,#1556a8);font-weight:900;font-size:22px;box-shadow:0 0 18px #22a8e944;}
     .chat-heading {min-width:0;flex:1;}.chat-heading h3 {margin:0;font-size:16px;color:#f0f8ff;}.chat-heading p {margin:4px 0 0;color:#86a6c5;font-size:11px;}
-    .call-actions {display:flex;gap:6px;align-items:center;}.call-btn {width:38px;height:38px;margin:0;padding:0;border-radius:12px;background:#174b6e;border:1px solid #3c91c2;font-size:17px;}.hangup-btn {width:auto;margin:0;padding:9px;background:#a52d3a;font-size:11px;}
+    .call-actions {display:flex;gap:6px;align-items:center;}.chat-delete-actions{display:flex;gap:6px;margin-left:auto;}.chat-delete-actions button{width:auto;margin:0;padding:8px 10px;font-size:10px;background:#263c57;border:1px solid #46617e;}.chat-delete-actions .delete-all{background:#8b2635;border-color:#d45b69;}.call-btn {width:38px;height:38px;margin:0;padding:0;border-radius:12px;background:#174b6e;border:1px solid #3c91c2;font-size:17px;}.hangup-btn {width:auto;margin:0;padding:9px;background:#a52d3a;font-size:11px;}
     .welcome-strip {margin:14px 0;padding:11px 13px;border-radius:11px;background:#123c58;color:#b9eaff;font-size:12px;}.welcome-strip span {color:#ffe08a;margin-right:6px;}
     #messages {flex:1;min-height:260px;max-height:440px;height:auto;overflow-y:auto;background:radial-gradient(ellipse at top,#12263e,#0a1626);padding:12px;border:1px solid #223c58;border-radius:14px;overflow-wrap:anywhere;}
     .message {max-width:85%;width:fit-content;padding:10px 13px;margin:8px 0;background:#203d5b;border:1px solid #315778;border-radius:4px 14px 14px 14px;color:#edf7ff;font-size:14px;line-height:1.45;}
@@ -147,6 +147,7 @@
               <button id="videoCall" class="call-btn" title="Видеозвонок">▣</button>
               <button id="hangup" class="hangup-btn" style="display:none">Завершить</button>
             </div>
+            <div id="chatDeleteActions" class="chat-delete-actions" style="display:none"><button id="hideChat" type="button">Удалить у меня</button><button id="deleteChatAll" class="delete-all" type="button">Удалить у всех</button></div>
           </div>
           <div class="welcome-strip"><span>✦</span> Добро пожаловать в NUR CHAT. Начните общение!</div>
           <p id="incomingCall" class="incoming-call"></p>
@@ -216,9 +217,13 @@ async function refreshChatList() {
   const { data: rows, error } = await db.from("chat_members").select("chat_id").eq("user_id", currentUser.id);
   if (error) { chatStatus(error.message); return; }
   const ids = (rows || []).map(x => x.chat_id);
+  const { data: hiddenRows, error: hiddenError } = await db.from("user_chat_hidden").select("chat_id").eq("user_id", currentUser.id);
+  if (hiddenError) { chatStatus(hiddenError.message); return; }
+  const hiddenIds = new Set((hiddenRows || []).map(x => x.chat_id));
+  const visibleIds = ids.filter(id => !hiddenIds.has(id));
   const sel = el("chatSelect"); sel.innerHTML = '<option value="">Общий чат</option>';
-  if (!ids.length) { activeChatId = null; el("callControls").style.display = "none"; return; }
-  const { data: chats, error: e } = await db.from("chats").select("id,invite_code").in("id", ids);
+  if (!visibleIds.length) { if (activeChatId && hiddenIds.has(activeChatId)) activeChatId = null; el("callControls").style.display = "none"; el("chatDeleteActions").style.display = "none"; return; }
+  const { data: chats, error: e } = await db.from("chats").select("id,invite_code").in("id", visibleIds);
   if (e) { chatStatus(e.message); return; }
   (chats || []).forEach(ch => { const o=document.createElement("option"); o.value=ch.id; o.textContent="Личный чат · "+ch.invite_code.slice(0,6); sel.appendChild(o); });
   if (activeChatId) sel.value=activeChatId;
@@ -226,6 +231,7 @@ async function refreshChatList() {
 async function selectChat(id) {
   activeChatId=id || null; activePartnerId=null;
   el("callControls").style.display=activeChatId ? "block":"none";
+  el("chatDeleteActions").style.display=activeChatId ? "flex":"none";
   el("chatTitle").textContent=activeChatId ? "Личная переписка":"Общий чат NUR CHAT";
   if (activeChatId) {
     const {data,error}=await db.from("chat_members").select("user_id").eq("chat_id",activeChatId);
@@ -254,6 +260,32 @@ el("joinInvite").addEventListener("click",async()=>{
   activeChatId=data; await refreshChatList(); el("chatSelect").value=data; await selectChat(data);
   el("inviteCode").value=""; el("inviteStatus").textContent="Вы присоединились к личному чату.";
 });
+
+el("hideChat").addEventListener("click", async () => {
+  if (!activeChatId) return;
+  if (!confirm("Скрыть эту переписку только у тебя? У собеседника она останется.")) return;
+  const id = activeChatId;
+  const { error } = await db.rpc("hide_chat_for_me", { p_chat_id: id });
+  if (error) { chatStatus("Не удалось удалить у тебя: " + error.message); return; }
+  activeChatId = null;
+  el("chatSelect").value = "";
+  await refreshChatList();
+  await selectChat(null);
+  chatStatus("Переписка скрыта только у тебя.");
+});
+el("deleteChatAll").addEventListener("click", async () => {
+  if (!activeChatId) return;
+  if (!confirm("Удалить переписку и все её сообщения у ОБОИХ участников? Это действие нельзя отменить.")) return;
+  const id = activeChatId;
+  const { error } = await db.rpc("delete_chat_for_everyone", { p_chat_id: id });
+  if (error) { chatStatus("Не удалось удалить у всех: " + error.message); return; }
+  activeChatId = null;
+  el("chatSelect").value = "";
+  await refreshChatList();
+  await selectChat(null);
+  chatStatus("Переписка и сообщения удалены у обоих участников.");
+});
+
 async function sendCallSignal(type,payload,to=activePartnerId) {
   if(!activeChatId||!to) throw new Error("В этом личном чате ещё нет второго участника.");
   const {error}=await db.from("call_signals").insert({chat_id:activeChatId,sender_id:currentUser.id,recipient_id:to,signal_type:type,payload:payload||{}});
