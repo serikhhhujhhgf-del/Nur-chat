@@ -82,6 +82,7 @@
         <button id="hangup" style="background:#b91c1c;display:none">Завершить звонок</button>
       </div>
       <p id="incomingCall" style="color:#fbbf24"></p>
+      <audio id="remoteAudio" autoplay></audio>
       <video id="remoteVideo" autoplay playsinline style="display:none;width:100%;background:#000"></video>
       <video id="localVideo" autoplay muted playsinline style="display:none;width:100%;background:#000"></video>
       <h3 id="chatTitle">Общий чат NUR CHAT</h3>
@@ -114,7 +115,7 @@ const aiHistory = [];
 
 let currentUser = null, activeChatId = null, activePartnerId = null;
 let peerConnection = null, localStream = null, callChannel = null;
-let pendingIceCandidates = [];
+let pendingIceCandidates = [], queuedLocalIce = [], canSendIce = false;
 const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 const inviteFromUrl = new URLSearchParams(location.search).get("invite");
 
@@ -166,7 +167,7 @@ async function sendCallSignal(type,payload,to=activePartnerId) {
   if(error) throw error;
 }
 function endCallLocal() {
-  if(peerConnection) peerConnection.close(); peerConnection=null; pendingIceCandidates=[];
+  if(peerConnection) peerConnection.close(); peerConnection=null; pendingIceCandidates=[]; queuedLocalIce=[]; canSendIce=false;
   if(localStream) localStream.getTracks().forEach(t=>t.stop()); localStream=null;
   el("localVideo").srcObject=null; el("remoteVideo").srcObject=null;
   el("localVideo").style.display="none"; el("remoteVideo").style.display="none";
@@ -175,12 +176,21 @@ function endCallLocal() {
 async function makePeer(to,type) {
   localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==="video"});
   if(type==="video"){el("localVideo").srcObject=localStream;el("localVideo").style.display="block";}
-  peerConnection=new RTCPeerConnection(rtcConfig); pendingIceCandidates=[];
+  peerConnection=new RTCPeerConnection(rtcConfig); pendingIceCandidates=[]; queuedLocalIce=[]; canSendIce=false;
   localStream.getTracks().forEach(t=>peerConnection.addTrack(t,localStream));
-  peerConnection.ontrack=e=>{el("remoteVideo").srcObject=e.streams[0];if(e.streams[0].getVideoTracks().length)el("remoteVideo").style.display="block";};
-  peerConnection.onicecandidate=e=>{if(e.candidate)sendCallSignal("ice",e.candidate.toJSON(),to).catch(x=>chatStatus(x.message));};
+  peerConnection.ontrack=e=>{
+    el("remoteAudio").srcObject=e.streams[0];
+    if(e.streams[0].getVideoTracks().length){el("remoteVideo").srcObject=e.streams[0];el("remoteVideo").style.display="block";}
+  };
+  peerConnection.onicecandidate=e=>{
+    if(!e.candidate)return;
+    const candidate=e.candidate.toJSON();
+    if(canSendIce)sendCallSignal("ice",candidate,to).catch(x=>chatStatus(x.message));
+    else queuedLocalIce.push(candidate);
+  };
   el("hangup").style.display="block";
 }
+async function flushLocalIce(){canSendIce=true;for(const candidate of queuedLocalIce.splice(0)){try{await sendCallSignal("ice",candidate);}catch(e){chatStatus("Ошибка ICE: "+e.message);}}}
 async function startCall(type) {
   try {
     if(!activePartnerId)throw new Error("Сначала дождитесь, пока друг присоединится к личному чату.");
@@ -188,6 +198,7 @@ async function startCall(type) {
     endCallLocal(); await makePeer(activePartnerId,type);
     const offer=await peerConnection.createOffer(); await peerConnection.setLocalDescription(offer);
     await sendCallSignal("offer",{sdp:offer,callType:type});
+    await flushLocalIce();
     chatStatus(type==="video"?"Вызываем видеозвонок...":"Вызываем голосом...");
   } catch(e){endCallLocal();chatStatus("Ошибка звонка: "+e.message);}
 }
@@ -204,7 +215,8 @@ async function receiveCallSignal(s) {
       await peerConnection.setRemoteDescription(new RTCSessionDescription(s.payload.sdp));
       for(const candidate of pendingIceCandidates.splice(0)){try{await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));}catch(_){}}
       const answer=await peerConnection.createAnswer();await peerConnection.setLocalDescription(answer);
-      await sendCallSignal("answer",{sdp:answer},s.sender_id);chatStatus("Звонок подключается...");
+      await sendCallSignal("answer",{sdp:answer},s.sender_id);
+      await flushLocalIce();chatStatus("Звонок подключается...");
     }catch(e){endCallLocal();chatStatus("Не удалось принять звонок: "+e.message);}
   } else if(s.signal_type==="answer"&&peerConnection) {
     await peerConnection.setRemoteDescription(new RTCSessionDescription(s.payload.sdp));
