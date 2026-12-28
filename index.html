@@ -73,7 +73,8 @@
       <div id="messages"></div>
       <p id="chatStatus" style="color:#fbbf24;min-height:20px"></p>
       <input id="message" placeholder="Напишите сообщение">
-      <button id="send">Отправить</button>
+      <button id="send">Отправить сообщение</button>
+      <button id="askAI">Спросить NUR AI</button>
       <button id="logout">Выйти</button>
     </section>
   </div>
@@ -122,6 +123,11 @@ el("register").addEventListener("click", async () => {
 el("login").addEventListener("click", async () => {
   const email = el("email").value.trim();
   const password = el("password").value;
+
+  if (!email || !password) {
+    status("Введите электронную почту и пароль.");
+    return;
+  }
 
   status("Входим...");
   const { error } = await db.auth.signInWithPassword({ email, password });
@@ -194,65 +200,69 @@ el("send").addEventListener("click", async () => {
     }
 
     el("message").value = "";
-    const history = aiHistory.slice(-10);
-    aiHistory.push({ role: "user", content });
-    chatStatus("Сообщение отправлено. NUR AI думает...");
-
-    let aiData = null;
-    let aiError = null;
-    try {
-      const result = await db.functions.invoke("nur-chat-ai", {
-        body: { message: content, history }
-      });
-      aiData = result.data;
-      aiError = result.error;
-    } catch (callError) {
-      chatStatus("Не удалось вызвать NUR AI: " + (callError?.message || String(callError)));
-      return;
-    }
-
-    if (aiError) {
-      let detail = "";
-      try {
-        const response = aiError.context;
-        if (response && typeof response.clone === "function") {
-          const body = await response.clone().json();
-          detail = body?.error || body?.message || "";
-        }
-      } catch (_) {}
-      chatStatus("Ошибка NUR AI: " + (detail || aiError.message || "проверьте настройки функции."));
-      return;
-    }
-
-    if (aiData?.error) {
-      chatStatus("Ошибка NUR AI: " + aiData.error);
-      return;
-    }
-
-    if (!aiData?.answer) {
-      chatStatus("NUR AI не вернул ответ. Попробуйте ещё раз.");
-      return;
-    }
-
-    aiHistory.push({ role: "assistant", content: aiData.answer });
-    const { error: saveAiError } = await db.from("messages").insert({
-      content: aiData.answer,
-      email: "NUR AI",
-      user_id: user.id
-    });
-
-    if (saveAiError) {
-      chatStatus("ИИ ответил, но запись не сохранилась: " + saveAiError.message);
-      await loadMessages();
-      return;
-    }
-
-    chatStatus("NUR AI ответил.");
+    chatStatus("Сообщение отправлено в общий чат.");
     await loadMessages();
   } catch (error) {
     chatStatus("Ошибка чата: " + (error?.message || String(error)));
   } finally {
     el("send").disabled = false;
+  }
+});
+
+el("askAI").addEventListener("click", async () => {
+  const content = el("message").value.trim();
+  if (!content) {
+    chatStatus("Сначала напишите вопрос для NUR AI.");
+    return;
+  }
+
+  const { data: { user }, error: userError } = await db.auth.getUser();
+  if (userError || !user) {
+    chatStatus("Сначала войдите в аккаунт.");
+    return;
+  }
+
+  el("askAI").disabled = true;
+  chatStatus("Отправляем запрос NUR AI...");
+  try {
+    const history = aiHistory.slice(-10);
+    const result = await db.functions.invoke("nur-chat-ai", {
+      body: { message: content, history }
+    });
+    if (result.error) {
+      let detail = "";
+      try {
+        const response = result.error.context;
+        if (response && typeof response.clone === "function") {
+          const body = await response.clone().json();
+          detail = body?.error || body?.message || "";
+        }
+      } catch (_) {}
+      chatStatus("Ошибка NUR AI: " + (detail || result.error.message || "проверьте настройки."));
+      return;
+    }
+    if (result.data?.error || !result.data?.answer) {
+      chatStatus("NUR AI: " + (result.data?.error || "ответ не получен."));
+      return;
+    }
+
+    aiHistory.push({ role: "user", content }, { role: "assistant", content: result.data.answer });
+    const { error: saveError } = await db.from("messages").insert({
+      content: result.data.answer,
+      email: "NUR AI",
+      user_id: user.id
+    });
+    if (saveError) {
+      chatStatus("ИИ ответил, но не удалось сохранить ответ: " + saveError.message);
+      return;
+    }
+    el("message").value = "";
+    chatStatus("NUR AI ответил.");
+    await loadMessages();
+  } catch (error) {
+    chatStatus("Ошибка NUR AI: " + (error?.message || String(error)));
+  } finally {
+    el("askAI").disabled = false;
   }
 });
 
