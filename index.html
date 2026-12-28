@@ -69,7 +69,22 @@
     </section>
 
     <section id="chat">
-      <h3>Общий чат NUR CHAT</h3>
+      <h3>Чаты и звонки</h3>
+      <button id="createInvite">Создать приглашение другу</button>
+      <p id="inviteStatus" style="color:#7dd3fc;overflow-wrap:anywhere"></p>
+      <input id="inviteCode" placeholder="Код приглашения друга">
+      <button id="joinInvite">Присоединиться по коду</button>
+      <select id="chatSelect" style="width:100%;padding:12px;margin:7px 0;border-radius:9px"><option value="">Общий чат</option></select>
+      <div id="callControls" style="display:none">
+        <p id="partnerLabel" style="color:#bae6fd"></p>
+        <button id="voiceCall">Голосовой звонок</button>
+        <button id="videoCall">Видеозвонок</button>
+        <button id="hangup" style="background:#b91c1c;display:none">Завершить звонок</button>
+      </div>
+      <p id="incomingCall" style="color:#fbbf24"></p>
+      <video id="remoteVideo" autoplay playsinline style="display:none;width:100%;background:#000"></video>
+      <video id="localVideo" autoplay muted playsinline style="display:none;width:100%;background:#000"></video>
+      <h3 id="chatTitle">Общий чат NUR CHAT</h3>
       <div id="messages"></div>
       <p id="chatStatus" style="color:#fbbf24;min-height:20px"></p>
       <input id="message" placeholder="Напишите сообщение">
@@ -96,6 +111,112 @@ function chatStatus(text) {
 }
 
 const aiHistory = [];
+
+let currentUser = null, activeChatId = null, activePartnerId = null;
+let peerConnection = null, localStream = null, callChannel = null;
+const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+const inviteFromUrl = new URLSearchParams(location.search).get("invite");
+
+async function refreshChatList() {
+  const { data: rows, error } = await db.from("chat_members").select("chat_id").eq("user_id", currentUser.id);
+  if (error) { chatStatus(error.message); return; }
+  const ids = (rows || []).map(x => x.chat_id);
+  const sel = el("chatSelect"); sel.innerHTML = '<option value="">Общий чат</option>';
+  if (!ids.length) { activeChatId = null; el("callControls").style.display = "none"; return; }
+  const { data: chats, error: e } = await db.from("chats").select("id,invite_code").in("id", ids);
+  if (e) { chatStatus(e.message); return; }
+  (chats || []).forEach(ch => { const o=document.createElement("option"); o.value=ch.id; o.textContent="Личный чат · "+ch.invite_code.slice(0,6); sel.appendChild(o); });
+  if (activeChatId) sel.value=activeChatId;
+}
+async function selectChat(id) {
+  activeChatId=id || null; activePartnerId=null;
+  el("callControls").style.display=activeChatId ? "block":"none";
+  el("chatTitle").textContent=activeChatId ? "Личная переписка":"Общий чат NUR CHAT";
+  if (activeChatId) {
+    const {data,error}=await db.from("chat_members").select("user_id").eq("chat_id",activeChatId);
+    if(error){chatStatus(error.message);return;}
+    activePartnerId=(data||[]).find(x=>x.user_id!==currentUser.id)?.user_id || null;
+    el("partnerLabel").textContent=activePartnerId ? "Собеседник подключён":"Ожидаем друга";
+  }
+  await loadMessages();
+}
+el("chatSelect").addEventListener("change",e=>selectChat(e.target.value));
+el("createInvite").addEventListener("click",async()=>{
+  const code=crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
+  const {data:ch,error}=await db.from("chats").insert({invite_code:code,created_by:currentUser.id}).select("id,invite_code").single();
+  if(error){chatStatus(error.message);return;}
+  const {error:me}=await db.from("chat_members").insert({chat_id:ch.id,user_id:currentUser.id});
+  if(me){chatStatus(me.message);return;}
+  activeChatId=ch.id; await refreshChatList(); el("chatSelect").value=ch.id; await selectChat(ch.id);
+  const link=location.origin+location.pathname+"?invite="+encodeURIComponent(code);
+  el("inviteStatus").textContent="Ссылка: "+link+" | Код: "+code;
+  try{await navigator.clipboard.writeText(link);el("inviteStatus").textContent+=" (скопирована)";}catch(_){}
+});
+el("joinInvite").addEventListener("click",async()=>{
+  const code=el("inviteCode").value.trim().toUpperCase(); if(!code){chatStatus("Введите код приглашения.");return;}
+  const {data,error}=await db.rpc("join_chat_by_invite",{p_invite_code:code});
+  if(error){chatStatus(error.message);return;}
+  activeChatId=data; await refreshChatList(); el("chatSelect").value=data; await selectChat(data);
+  el("inviteCode").value=""; el("inviteStatus").textContent="Вы присоединились к личному чату.";
+});
+async function sendCallSignal(type,payload,to=activePartnerId) {
+  if(!activeChatId||!to) throw new Error("В этом личном чате ещё нет второго участника.");
+  const {error}=await db.from("call_signals").insert({chat_id:activeChatId,sender_id:currentUser.id,recipient_id:to,signal_type:type,payload:payload||{}});
+  if(error) throw error;
+}
+function endCallLocal() {
+  if(peerConnection) peerConnection.close(); peerConnection=null;
+  if(localStream) localStream.getTracks().forEach(t=>t.stop()); localStream=null;
+  el("localVideo").srcObject=null; el("remoteVideo").srcObject=null;
+  el("localVideo").style.display="none"; el("remoteVideo").style.display="none";
+  el("hangup").style.display="none";
+}
+async function makePeer(to,type) {
+  localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==="video"});
+  if(type==="video"){el("localVideo").srcObject=localStream;el("localVideo").style.display="block";}
+  peerConnection=new RTCPeerConnection(rtcConfig);
+  localStream.getTracks().forEach(t=>peerConnection.addTrack(t,localStream));
+  peerConnection.ontrack=e=>{el("remoteVideo").srcObject=e.streams[0];if(e.streams[0].getVideoTracks().length)el("remoteVideo").style.display="block";};
+  peerConnection.onicecandidate=e=>{if(e.candidate)sendCallSignal("ice",e.candidate.toJSON(),to).catch(x=>chatStatus(x.message));};
+  el("hangup").style.display="block";
+}
+async function startCall(type) {
+  try {
+    if(!activePartnerId)throw new Error("Сначала дождитесь, пока друг присоединится к личному чату.");
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error("Нет доступа к микрофону/камере. Откройте сайт по HTTPS.");
+    endCallLocal(); await makePeer(activePartnerId,type);
+    const offer=await peerConnection.createOffer(); await peerConnection.setLocalDescription(offer);
+    await sendCallSignal("offer",{sdp:offer,callType:type});
+    chatStatus(type==="video"?"Вызываем видеозвонок...":"Вызываем голосом...");
+  } catch(e){endCallLocal();chatStatus("Ошибка звонка: "+e.message);}
+}
+el("voiceCall").addEventListener("click",()=>startCall("audio"));
+el("videoCall").addEventListener("click",()=>startCall("video"));
+el("hangup").addEventListener("click",async()=>{try{await sendCallSignal("hangup",{});}catch(_){}endCallLocal();chatStatus("Звонок завершён.");});
+async function receiveCallSignal(s) {
+  if(s.signal_type==="offer") {
+    const video=s.payload?.callType==="video";
+    if(!confirm((video?"Видеозвонок":"Голосовой звонок")+" от друга. Принять?")){await db.from("call_signals").insert({chat_id:s.chat_id,sender_id:currentUser.id,recipient_id:s.sender_id,signal_type:"reject",payload:{}});return;}
+    try {
+      activeChatId=s.chat_id;activePartnerId=s.sender_id;el("chatSelect").value=s.chat_id;
+      await makePeer(s.sender_id,video?"video":"audio");
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(s.payload.sdp));
+      const answer=await peerConnection.createAnswer();await peerConnection.setLocalDescription(answer);
+      await sendCallSignal("answer",{sdp:answer},s.sender_id);chatStatus("Звонок подключается...");
+    }catch(e){endCallLocal();chatStatus("Не удалось принять звонок: "+e.message);}
+  } else if(s.signal_type==="answer"&&peerConnection) {
+    await peerConnection.setRemoteDescription(new RTCSessionDescription(s.payload.sdp));chatStatus("Звонок подключён.");
+  } else if(s.signal_type==="ice"&&peerConnection&&s.payload) {
+    try{await peerConnection.addIceCandidate(new RTCIceCandidate(s.payload));}catch(_){}
+  } else if(s.signal_type==="hangup"||s.signal_type==="reject") {
+    endCallLocal();chatStatus(s.signal_type==="reject"?"Друг отклонил звонок.":"Друг завершил звонок.");
+  }
+}
+function watchCalls() {
+  if(callChannel)db.removeChannel(callChannel);
+  callChannel=db.channel("calls-"+currentUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"call_signals",filter:"recipient_id=eq."+currentUser.id},p=>receiveCallSignal(p.new).catch(e=>chatStatus(e.message))).subscribe();
+}
+
 
 el("register").addEventListener("click", async () => {
   const email = el("email").value.trim();
@@ -138,8 +259,11 @@ el("login").addEventListener("click", async () => {
 });
 
 async function openChat() {
+  const {data:userData}=await db.auth.getUser(); currentUser=userData.user;
   el("auth").style.display = "none";
   el("chat").style.display = "block";
+  await refreshChatList(); watchCalls();
+  if(inviteFromUrl){const {data,error}=await db.rpc("join_chat_by_invite",{p_invite_code:inviteFromUrl});if(!error){activeChatId=data;await refreshChatList();el("chatSelect").value=data;await selectChat(data);}else chatStatus(error.message);}
   await loadMessages();
 
   db.channel("public-chat")
@@ -155,6 +279,7 @@ async function loadMessages() {
   const { data, error } = await db
     .from("messages")
     .select("*")
+    .eq("chat_id", activeChatId)
     .order("created_at", { ascending: true });
 
   if (error) {
@@ -191,7 +316,8 @@ el("send").addEventListener("click", async () => {
     const { error: saveMessageError } = await db.from("messages").insert({
       content,
       email: user.email,
-      user_id: user.id
+      user_id: user.id,
+      chat_id: activeChatId
     });
 
     if (saveMessageError) {
@@ -267,7 +393,8 @@ el("askAI").addEventListener("click", async () => {
 });
 
 el("logout").addEventListener("click", async () => {
-  await db.auth.signOut();
+  endCallLocal(); if(callChannel)db.removeChannel(callChannel);
+  await db.auth.signOut(); currentUser=null; activeChatId=null;
   el("chat").style.display = "none";
   el("auth").style.display = "block";
   status("Вы вышли из аккаунта.");
