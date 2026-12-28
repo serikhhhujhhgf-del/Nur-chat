@@ -91,6 +91,12 @@
     .ai-btn,.send-btn {width:auto;min-width:48px;margin:0;padding:12px;border-radius:11px;}.ai-btn {background:#493c83;border:1px solid #8172c6;font-size:12px;}.send-btn {background:linear-gradient(135deg,#27b8ee,#1264c2);font-size:18px;}
     .composer-note {text-align:center;color:#567694;font-size:10px;padding-top:8px;}
     #status {color:#fbbf24;}
+    .bottom-nav{display:flex;justify-content:space-around;gap:6px;margin-top:16px;padding:9px;background:#0b1a2c;border:1px solid #294765;border-radius:16px;position:sticky;bottom:8px;z-index:5}
+    .nav-item{display:flex;flex:1;flex-direction:column;align-items:center;gap:4px;margin:0;padding:9px 3px;background:transparent;color:#91abc5;font-size:19px;border:1px solid transparent}
+    .nav-item span{font-size:10px}.nav-item.active{background:#123d5c;color:#8be2ff;border-color:#28628b}
+    .app-page{min-height:430px;padding:22px;background:linear-gradient(160deg,#132943,#0d1b2e);border:1px solid #294765;border-radius:18px;margin-top:14px}
+    .app-page h2{color:#8be2ff;margin-top:0}.app-page p{color:#b4c8dc;line-height:1.5}
+    .app-page[hidden]{display:none}
     @media(max-width:720px) { body{padding:0}.box{margin:0;padding:12px;border-radius:0;min-height:100vh}.workspace{grid-template-columns:1fr;gap:10px;min-height:0}.sidebar{padding:12px}.side-footer{position:static;margin-top:12px}.conversation{min-height:55vh;padding:11px}.topbar{padding-bottom:12px}.brand-mini b{font-size:17px}.profile-chip{font-size:10px}.logout-btn{padding:8px}.call-btn{width:34px;height:34px}.message{max-width:94%} }
 
   </style>
@@ -164,6 +170,33 @@
           <div class="composer-note">Ваше общение начинается здесь</div>
         </main>
       </div>
+      <nav class="bottom-nav" aria-label="Разделы NUR CHAT">
+        <button type="button" data-page="chats" class="nav-item active">💬<span>Чаты</span></button>
+        <button type="button" data-page="contacts" class="nav-item">👥<span>Контакты</span></button>
+        <button type="button" data-page="calls" class="nav-item">📞<span>Звонки</span></button>
+        <button type="button" data-page="ai" class="nav-item">✦<span>NUR AI</span></button>
+        <button type="button" data-page="profile" class="nav-item">👤<span>Профиль</span></button>
+      </nav>
+      <section id="extraPages" class="extra-pages">
+        <div id="page-contacts" class="app-page" hidden>
+          <h2>Контакты</h2><p>Добавьте человека по приглашению. Отправьте ему ссылку или код.</p>
+          <div id="contactsTools"></div>
+        </div>
+        <div id="page-calls" class="app-page" hidden>
+          <h2>Звонки</h2><p>Голосовые и видеозвонки доступны из личной переписки после подключения собеседника.</p>
+          <button type="button" id="openVoiceFromPage">☎ Голосовой звонок</button>
+          <button type="button" id="openVideoFromPage">▣ Видеозвонок</button>
+          <p id="callsPageHint">Сначала выберите личный чат во вкладке «Чаты».</p>
+        </div>
+        <div id="page-ai" class="app-page" hidden>
+          <h2>NUR AI</h2><p>Задайте вопрос помощнику. Для ответа должен быть добавлен ключ Gemini в Supabase.</p>
+          <div id="aiTools"></div>
+        </div>
+        <div id="page-profile" class="app-page" hidden>
+          <h2>Мой профиль</h2><p id="profileEmail"></p>
+          <p>Аккаунт NUR CHAT</p><button type="button" id="profileLogout">Выйти из аккаунта</button>
+        </div>
+      </section>
     </section>
   </div>
 
@@ -212,6 +245,57 @@ let peerConnection = null, localStream = null, callChannel = null;
 let pendingIceCandidates = [], queuedLocalIce = [], canSendIce = false;
 const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 const inviteFromUrl = new URLSearchParams(location.search).get("invite");
+
+function showPage(page, updateHash=true) {
+  const workspace=el("chat").querySelector(".workspace");
+  const extra=el("extraPages");
+  const isChats=page==="chats";
+  workspace.style.display=isChats?"grid":"none";
+  extra.style.display=isChats?"none":"block";
+  document.querySelectorAll(".app-page").forEach(p=>p.hidden=p.id!=="page-"+page);
+  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  if(page==="contacts"){
+    const target=el("contactsTools");
+    ["createInvite","inviteStatus","inviteCode","joinInvite"].forEach(id=>{
+      const node=el(id);
+      if(id==="inviteCode"||id==="joinInvite"){
+        let row=target.querySelector(".join-row");
+        if(!row){row=document.createElement("div");row.className="join-row";target.appendChild(row);}
+        row.appendChild(node);
+      } else target.appendChild(node);
+    });
+    const hint=document.querySelector("#page-contacts .contact-hint");
+    if(!hint){const p=document.createElement("p");p.className="contact-hint";p.textContent="Если у вас уже есть код, введите его выше. Для новой переписки создайте приглашение.";target.prepend(p);}
+  }
+  if(page==="ai"){
+    const target=el("aiTools");
+    const composer=el("message").closest(".composer");
+    if(composer && composer.parentElement!==target)target.appendChild(composer);
+    const note=document.querySelector(".composer-note");
+    if(note && note.parentElement!==target)target.appendChild(note);
+  }
+  if(page==="chats"){
+    const sidebar=el("chatSelect").closest(".sidebar");
+    const create=el("createInvite");
+    if(create.parentElement!==sidebar){
+      sidebar.insertBefore(create,el("inviteStatus"));
+      sidebar.insertBefore(el("inviteStatus"),el("inviteCode").closest(".join-row"));
+      sidebar.insertBefore(el("inviteCode").closest(".join-row"),el("chatSelect").parentElement||el("chatSelect"));
+    }
+    const composer=el("message").closest(".composer");
+    if(composer && composer.parentElement!==document.querySelector(".conversation"))document.querySelector(".conversation").appendChild(composer);
+    const note=document.querySelector(".composer-note");
+    if(note && note.parentElement!==document.querySelector(".conversation"))document.querySelector(".conversation").appendChild(note);
+  }
+  if(page==="calls" && !activeChatId)el("callsPageHint").textContent="Выберите личный чат и дождитесь подключения друга. Затем можно звонить.";
+  if(page==="profile")el("profileEmail").textContent=currentUser?.email || "Аккаунт не загружен";
+  if(updateHash)history.replaceState(null,"","#"+page);
+}
+document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+el("openVoiceFromPage").addEventListener("click",()=>{if(!activeChatId){el("callsPageHint").textContent="Сначала откройте личный чат и подключите друга.";return;}showPage("chats");el("voiceCall").click();});
+el("openVideoFromPage").addEventListener("click",()=>{if(!activeChatId){el("callsPageHint").textContent="Сначала откройте личный чат и подключите друга.";return;}showPage("chats");el("videoCall").click();});
+el("profileLogout").addEventListener("click",()=>el("logout").click());
+
 
 async function refreshChatList() {
   const { data: rows, error } = await db.from("chat_members").select("chat_id").eq("user_id", currentUser.id);
@@ -421,6 +505,7 @@ async function openChat() {
   const {data:userData}=await db.auth.getUser(); currentUser=userData.user;
   el("auth").style.display = "none";
   el("chat").style.display = "block";
+  showPage(["chats","contacts","calls","ai","profile"].includes(location.hash.slice(1))?location.hash.slice(1):"chats",false);
   await refreshChatList(); watchCalls();
   if(inviteFromUrl){const {data,error}=await db.rpc("join_chat_by_invite",{p_invite_code:inviteFromUrl});if(!error){activeChatId=data;await refreshChatList();el("chatSelect").value=data;await selectChat(data);}else chatStatus(error.message);}
 
