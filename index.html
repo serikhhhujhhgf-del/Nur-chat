@@ -560,7 +560,7 @@ function watchCalls() {
 
 let pendingPhone = "";
 function normalizePhone(value) {
-  let phone = value.trim().replace(/[()\\s-]/g, "");
+  let phone = value.trim().replace(/[()\s-]/g, "");
   if (phone.startsWith("8") && phone.length === 11) phone = "+7" + phone.slice(1);
   if (phone.startsWith("7") && !phone.startsWith("+")) phone = "+" + phone;
   return phone;
