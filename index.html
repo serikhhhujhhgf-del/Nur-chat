@@ -190,6 +190,11 @@
         <div id="page-contacts" class="app-page" hidden>
           <h2>Контакты</h2><p>Добавьте человека по приглашению. Отправьте ему ссылку или код.</p>
           <div id="contactsTools"></div>
+          <label class="field-label" for="invitePhone">Номер телефона друга</label>
+          <input id="invitePhone" type="tel" inputmode="tel" placeholder="+7 700 123 45 67" autocomplete="tel">
+          <button type="button" id="sendPhoneInvite" class="primary-action">📲 Отправить приглашение в WhatsApp</button>
+          <button type="button" id="sendSmsInvite" style="background:#263c57;border:1px solid #46617e">✉ Отправить по SMS</button>
+          <p id="phoneInviteStatus" class="invite-status">Сначала создайте приглашение, затем отправьте ссылку другу.</p>
         </div>
         <div id="page-calls" class="app-page" hidden>
           <h2>Звонки</h2><p>Голосовые и видеозвонки доступны из личной переписки после подключения собеседника.</p>
@@ -272,6 +277,7 @@ let peerConnection = null, localStream = null, callChannel = null;
 let pendingIceCandidates = [], queuedLocalIce = [], canSendIce = false;
 const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 const inviteFromUrl = new URLSearchParams(location.search).get("invite");
+let currentInviteLink = "";
 
 function showPage(page, updateHash=true) {
   const workspace=el("chat").querySelector(".workspace");
@@ -386,9 +392,23 @@ el("createInvite").addEventListener("click",async()=>{
   if(me){chatStatus(me.message);return;}
   activeChatId=ch.id; await refreshChatList(); el("chatSelect").value=ch.id; await selectChat(ch.id);
   const link=location.origin+location.pathname+"?invite="+encodeURIComponent(code);
+  currentInviteLink=link;
   el("inviteStatus").textContent="Ссылка: "+link+" | Код: "+code;
   try{await navigator.clipboard.writeText(link);el("inviteStatus").textContent+=" (скопирована)";}catch(_){}
 });
+
+function phoneInviteUrl(kind) {
+  const raw=el("invitePhone").value.trim();
+  const digits=raw.replace(/\\D/g,"");
+  if(digits.length<10||digits.length>15){el("phoneInviteStatus").textContent="Введите номер с кодом страны, например +7 700 123 45 67.";return null;}
+  if(!currentInviteLink){el("phoneInviteStatus").textContent="Сначала нажмите «Добавить друга», чтобы создать личную ссылку.";return null;}
+  const message="Привет! Присоединяйся ко мне в NUR CHAT — установи приложение и открой эту ссылку: "+currentInviteLink;
+  el("phoneInviteStatus").textContent="Открываем отправку приглашения. Нажмите «Отправить» в приложении.";
+  return kind==="sms" ? "sms:"+digits+"?body="+encodeURIComponent(message) : "https://wa.me/"+digits+"?text="+encodeURIComponent(message);
+}
+el("sendPhoneInvite").addEventListener("click",()=>{const url=phoneInviteUrl("whatsapp");if(url)window.open(url,"_blank","noopener");});
+el("sendSmsInvite").addEventListener("click",()=>{const url=phoneInviteUrl("sms");if(url)location.href=url;});
+
 el("joinInvite").addEventListener("click",async()=>{
   const code=el("inviteCode").value.trim().toUpperCase(); if(!code){chatStatus("Введите код приглашения.");return;}
   const {data,error}=await db.rpc("join_chat_by_invite",{p_invite_code:code});
