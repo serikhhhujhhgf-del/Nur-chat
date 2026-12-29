@@ -149,20 +149,24 @@
     <button id="installApp" type="button" style="display:none;max-width:340px;margin:0 auto 18px;background:linear-gradient(100deg,#087fc2,#1761bd);border:1px solid #69cfff">⬇ Установить NUR CHAT</button>
 
     <section id="auth">
-      <h3>Окно 1 — Регистрация и вход</h3><p style="color:#b4c8dc;font-size:13px">Сначала создайте аккаунт или войдите. После успешного входа откроется отдельное окно чата.</p>
-      <input id="email" type="email" placeholder="Ваша электронная почта">
-      <input id="password" type="password" placeholder="Пароль (минимум 6 символов)">
-      <button id="register">Регистрация по почте</button>
-      <button id="login">Войти по почте</button>
-      <p style="text-align:center;margin:14px 0 6px">Или войти через аккаунт</p>
-      <button type="button" class="oauth" data-provider="google">Продолжить с Google</button>
-      <button type="button" class="oauth" data-provider="facebook">Продолжить с Facebook</button>
-      <button type="button" class="oauth" data-provider="apple">Продолжить с Apple</button>
-      <button type="button" class="oauth" data-provider="github">Продолжить с GitHub</button>
-      <button type="button" class="oauth" data-provider="discord">Продолжить с Discord</button>
-      <button type="button" class="oauth" data-provider="twitter">Продолжить с X (Twitter)</button>
-      <p id="status"></p>
-      <p style="font-size:12px;color:#cbd5e1">Для входа через соцсети соответствующий сервис должен быть подключён в настройках NUR CHAT. Instagram не поддерживает прямой стандартный вход через Supabase.</p>
+      <h3>Создать аккаунт NUR CHAT</h3>
+      <p style="color:#b4c8dc;font-size:13px">Регистрация и вход по номеру телефона с подтверждением SMS.</p>
+      <input id="fullName" type="text" placeholder="Имя и фамилия" autocomplete="name">
+      <input id="username" type="text" placeholder="Придумайте логин, например nur_user" autocomplete="username">
+      <input id="phone" type="tel" inputmode="tel" placeholder="+7 700 123 45 67" autocomplete="tel">
+      <button id="requestPhoneCode" class="primary-action" type="button">Получить код по SMS</button>
+      <div id="phoneCodeArea" style="display:none">
+        <input id="phoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Код из SMS">
+        <button id="verifyPhoneCode" type="button">Подтвердить номер и войти</button>
+        <button id="resendPhoneCode" type="button" style="background:#292929;border:1px solid #555">Отправить код повторно</button>
+      </div>
+      <p id="status" aria-live="polite"></p>
+      <p style="font-size:12px;color:#a9a9a9">Указывайте номер в международном формате. SMS-подтверждение заработает после подключения SMS-провайдера в Supabase.</p>
+      <details style="margin-top:16px;color:#bbb"><summary>Другие способы входа</summary>
+        <button type="button" class="oauth" data-provider="google">Продолжить с Google</button>
+        <button type="button" class="oauth" data-provider="facebook">Продолжить с Facebook</button>
+        <button type="button" class="oauth" data-provider="apple">Продолжить с Apple</button>
+      </details>
     </section>
 
     <section id="chat" class="app-shell">
@@ -358,7 +362,7 @@ function showPage(page, updateHash=true) {
     if(note && note.parentElement!==document.querySelector(".conversation"))document.querySelector(".conversation").appendChild(note);
   }
   if(page==="calls" && !activeChatId)el("callsPageHint").textContent="Выберите личный чат и дождитесь подключения друга. Затем можно звонить.";
-  if(page==="profile")el("profileEmail").textContent=currentUser?.email || "Аккаунт не загружен";
+  if(page==="profile")el("profileEmail").textContent=[currentUser?.user_metadata?.full_name || "",currentUser?.user_metadata?.username ? "@"+currentUser.user_metadata.username : "",currentUser?.phone || ""].filter(Boolean).join(" · ") || "Профиль не заполнен";
   if(updateHash)history.replaceState(null,"","#"+page);
 }
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
@@ -554,29 +558,54 @@ function watchCalls() {
 }
 
 
-el("register").addEventListener("click", async () => {
-  const email = el("email").value.trim();
-  const password = el("password").value;
-
-  if (!email || password.length < 6) {
-    status("Введите почту и пароль минимум из 6 символов.");
-    return;
+let pendingPhone = "";
+function normalizePhone(value) {
+  let phone = value.trim().replace(/[()\\s-]/g, "");
+  if (phone.startsWith("8") && phone.length === 11) phone = "+7" + phone.slice(1);
+  if (phone.startsWith("7") && !phone.startsWith("+")) phone = "+" + phone;
+  return phone;
+}
+async function sendPhoneCode() {
+  const fullName = el("fullName").value.trim();
+  const username = el("username").value.trim().replace(/^@/, "").toLowerCase();
+  const phone = normalizePhone(el("phone").value);
+  if (fullName.length < 2) return status("Введите имя и фамилию.");
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return status("Логин: 3–20 символов, только латинские буквы, цифры и _.");
+  if (!/^\\+[1-9]\\d{7,14}$/.test(phone)) return status("Введите номер в международном формате, например +77001234567.");
+  pendingPhone = phone;
+  status("Отправляем SMS-код...");
+  try {
+    const { error } = await db.auth.signInWithOtp({
+      phone,
+      options: { shouldCreateUser: true, data: { full_name: fullName, username } }
+    });
+    if (error) return status("Не удалось отправить SMS: " + error.message);
+    el("phoneCodeArea").style.display = "block";
+    status("Код отправлен на " + phone + ". Проверьте SMS.");
+  } catch (e) {
+    status("Ошибка отправки SMS: " + (e?.message || String(e)));
   }
-
-  status("Регистрируем...");
-  let data, error;
-  try { ({ data, error } = await db.auth.signUp({ email, password })); }
-  catch (e) { return status("Ошибка регистрации: " + (e?.message || String(e))); }
-
-  if (error) return status(error.message);
-
-  if (!data.session) {
-    status("Проверьте почту и подтвердите регистрацию.");
-    return;
+}
+el("requestPhoneCode").addEventListener("click", sendPhoneCode);
+el("resendPhoneCode").addEventListener("click", sendPhoneCode);
+el("verifyPhoneCode").addEventListener("click", async () => {
+  const token = el("phoneCode").value.trim();
+  if (!pendingPhone) return status("Сначала запросите SMS-код.");
+  if (!/^\\d{4,8}$/.test(token)) return status("Введите код из SMS.");
+  status("Проверяем код...");
+  try {
+    const { data, error } = await db.auth.verifyOtp({ phone: pendingPhone, token, type: "sms" });
+    if (error) return status("Код не принят: " + error.message);
+    const fullName = el("fullName").value.trim();
+    const username = el("username").value.trim().replace(/^@/, "").toLowerCase();
+    const { error: profileError } = await db.auth.updateUser({ data: { full_name: fullName, username } });
+    if (profileError) console.warn("Profile metadata:", profileError.message);
+    if (!data.session) return status("Номер подтверждён. Теперь войдите по этому номеру и запросите код ещё раз.");
+    status("Номер подтверждён. Добро пожаловать в NUR CHAT!");
+    await openChat();
+  } catch (e) {
+    status("Ошибка подтверждения: " + (e?.message || String(e)));
   }
-
-  status("Регистрация успешна!");
-  openChat();
 });
 
 document.querySelectorAll(".oauth").forEach(button => {
