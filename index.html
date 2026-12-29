@@ -150,16 +150,11 @@
 
     <section id="auth">
       <h3>Создать аккаунт NUR CHAT</h3>
-      <p style="color:#b4c8dc;font-size:13px">Регистрация и вход по номеру телефона. Выберите, куда отправить код.</p>
-      <input id="fullName" type="text" placeholder="Имя и фамилия" autocomplete="name">
+      <p style="color:#b4c8dc;font-size:13px">Регистрация и вход в NUR CHAT по номеру телефона.</p>
+      <input id="fullName"/> type="text" placeholder="Имя и фамилия" autocomplete="name">
       <input id="username" type="text" placeholder="Придумайте логин, например nur_user" autocomplete="username">
       <input id="phone" type="tel" inputmode="tel" placeholder="+7 700 123 45 67" autocomplete="tel">
-      <div class="method-choice" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">
-        <button id="methodWhatsApp" type="button" style="background:#173b2b;border:1px solid #34865a;color:#fff;padding:12px;border-radius:12px">WhatsApp</button>
-        <button id="methodSms" type="button" style="background:#292929;border:1px solid #777;color:#fff;padding:12px;border-radius:12px">SMS</button>
-      </div>
-      <p id="methodHint" style="font-size:12px;color:#aaa">Выбрано: SMS. WhatsApp-подтверждение подключим отдельно.</p>
-      <button id="requestPhoneCode" class="primary-action" type="button">Получить код по SMS</button>
+<button id="requestPhoneCode" class="primary-action" type="button">Получить код по SMS</button>
       <div id="phoneCodeArea" style="display:none">
         <input id="phoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Код подтверждения">
         <button id="verifyPhoneCode" type="button">Подтвердить номер и войти</button>
@@ -570,27 +565,6 @@ function normalizePhone(value) {
   if (phone.startsWith("7") && !phone.startsWith("+")) phone = "+" + phone;
   return phone;
 }
-let phoneDeliveryMethod = "sms";
-function choosePhoneMethod(method) {
-  phoneDeliveryMethod = method;
-  const wa = el("methodWhatsApp"), sms = el("methodSms"), send = el("requestPhoneCode");
-  wa.style.outline = method === "whatsapp" ? "2px solid #58c982" : "none";
-  sms.style.outline = method === "sms" ? "2px solid #aaa" : "none";
-  if (method === "whatsapp") {
-    send.disabled = true;
-    send.style.opacity = ".55";
-    el("methodHint").textContent = "WhatsApp выбран, но отправка кодов через WhatsApp ещё не подключена. Выберите SMS.";
-    status("Для WhatsApp нужен официальный WhatsApp Business API и серверная настройка.");
-  } else {
-    send.disabled = false;
-    send.style.opacity = "1";
-    send.textContent = "Получить код по SMS";
-    el("methodHint").textContent = "Выбрано: SMS. Доставка зависит от настройки SMS-провайдера Supabase.";
-    status("");
-  }
-}
-el("methodWhatsApp").addEventListener("click", () => choosePhoneMethod("whatsapp"));
-el("methodSms").addEventListener("click", () => choosePhoneMethod("sms"));
 async function sendPhoneCode() {
   const fullName = el("fullName").value.trim();
   const username = el("username").value.trim().replace(/^@/, "").toLowerCase();
