@@ -192,7 +192,7 @@
         </div>
         <div id="page-ai" class="app-page" hidden>
           <h2>NUR AI</h2><p>Задайте вопрос помощнику. Для ответа нужен ключ Google AI (Gemini) в Supabase.</p>
-          <div id="aiTools"></div>
+          <div id="aiMessages" aria-live="polite" style="min-height:260px;max-height:55vh;overflow-y:auto;background:#0a1626;padding:12px;border:1px solid #294765;border-radius:14px;margin:14px 0"></div><div id="aiTools"></div>
         </div>
         <div id="page-profile" class="app-page" hidden>
           <h2>Мой профиль</h2><p id="profileEmail"></p>
@@ -243,6 +243,22 @@ function chatStatus(text) {
 }
 
 const aiHistory = [];
+function appendAIMessage(sender, content) {
+  const box = el("aiMessages");
+  if (!box) return;
+  const item = document.createElement("div");
+  item.style.cssText = "padding:10px 13px;margin:8px 0;background:" + (sender === "Вы" ? "#16466b" : "#203d5b") + ";border:1px solid #315778;border-radius:12px;color:#edf7ff;white-space:pre-wrap;overflow-wrap:anywhere";
+  const label = document.createElement("b");
+  label.textContent = sender;
+  label.style.display = "block";
+  label.style.color = "#8be2ff";
+  label.style.marginBottom = "5px";
+  const body = document.createElement("div");
+  body.textContent = content;
+  item.append(label, body);
+  box.appendChild(item);
+  box.scrollTop = box.scrollHeight;
+}
 
 let currentUser = null, activeChatId = null, activePartnerId = null;
 let peerConnection = null, localStream = null, callChannel = null;
@@ -605,6 +621,7 @@ el("askAI").addEventListener("click", async () => {
   chatStatus("Отправляем запрос NUR AI...");
   try {
     const history = aiHistory.slice(-10);
+    appendAIMessage("Вы", content);
     const result = await db.functions.invoke("nur-chat-ai", {
       body: { message: content, history }
     });
@@ -626,19 +643,9 @@ el("askAI").addEventListener("click", async () => {
     }
 
     aiHistory.push({ role: "user", content }, { role: "assistant", content: result.data.answer });
-    const { error: saveError } = await db.from("messages").insert({
-      content: result.data.answer,
-      email: "NUR AI",
-      user_id: user.id,
-      chat_id: activeChatId
-    });
-    if (saveError) {
-      chatStatus("ИИ ответил, но не удалось сохранить ответ: " + saveError.message);
-      return;
-    }
+    appendAIMessage("NUR AI", result.data.answer);
     el("message").value = "";
     chatStatus("NUR AI ответил.");
-    await loadMessages();
   } catch (error) {
     chatStatus("Ошибка NUR AI: " + (error?.message || String(error)));
   } finally {
