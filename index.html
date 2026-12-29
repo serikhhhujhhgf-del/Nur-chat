@@ -97,6 +97,7 @@
     .app-page{min-height:430px;padding:22px;background:linear-gradient(160deg,#132943,#0d1b2e);border:1px solid #294765;border-radius:18px;margin-top:14px}
     .app-page h2{color:#8be2ff;margin-top:0}.app-page p{color:#b4c8dc;line-height:1.5}
     .app-page[hidden]{display:none}
+    .app-status{margin:8px 4px;min-height:18px;text-align:center;overflow-wrap:anywhere}
     @media(max-width:720px) { body{padding:0}.box{margin:0;padding:12px;border-radius:0;min-height:100vh}.workspace{grid-template-columns:1fr;gap:10px;min-height:0}.sidebar{padding:12px}.side-footer{position:static;margin-top:12px}.conversation{min-height:55vh;padding:11px}.topbar{padding-bottom:12px}.brand-mini b{font-size:17px}.profile-chip{font-size:10px}.logout-btn{padding:8px}.call-btn{width:34px;height:34px}.message{max-width:94%} }
 
   </style>
@@ -177,6 +178,7 @@
         <button type="button" data-page="ai" class="nav-item">✦<span>NUR AI</span></button>
         <button type="button" data-page="profile" class="nav-item">👤<span>Профиль</span></button>
       </nav>
+      <p id="appStatus" class="chat-status app-status" aria-live="polite"></p>
       <section id="extraPages" class="extra-pages">
         <div id="page-contacts" class="app-page" hidden>
           <h2>Контакты</h2><p>Добавьте человека по приглашению. Отправьте ему ссылку или код.</p>
@@ -189,7 +191,7 @@
           <p id="callsPageHint">Сначала выберите личный чат во вкладке «Чаты».</p>
         </div>
         <div id="page-ai" class="app-page" hidden>
-          <h2>NUR AI</h2><p>Задайте вопрос помощнику. Для ответа должен быть добавлен ключ Gemini в Supabase.</p>
+          <h2>NUR AI</h2><p>Задайте вопрос помощнику. Для ответа нужен ключ SambaNova в Supabase.</p>
           <div id="aiTools"></div>
         </div>
         <div id="page-profile" class="app-page" hidden>
@@ -236,6 +238,8 @@ function status(text) {
 
 function chatStatus(text) {
   el("chatStatus").textContent = text;
+  const pageStatus = el("appStatus");
+  if (pageStatus) pageStatus.textContent = text;
 }
 
 const aiHistory = [];
@@ -516,6 +520,7 @@ async function openChat() {
       table: "messages"
     }, loadMessages)
     .subscribe();
+  await loadMessages();
 }
 
 async function loadMessages() {
