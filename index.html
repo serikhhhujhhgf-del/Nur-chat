@@ -571,7 +571,7 @@ async function sendPhoneCode() {
   const phone = normalizePhone(el("phone").value);
   if (fullName.length < 2) return status("Введите имя и фамилию.");
   if (!/^[a-z0-9_]{3,20}$/.test(username)) return status("Логин: 3–20 символов, только латинские буквы, цифры и _.");
-  if (!/^\\+[1-9]\\d{7,14}$/.test(phone)) return status("Введите номер в международном формате, например +77001234567.");
+  if (!/^\+[1-9]\d{7,14}$/.test(phone)) return status("Введите номер в международном формате, например +77001234567.");
   pendingPhone = phone;
   status("Отправляем SMS-код...");
   try {
@@ -591,7 +591,7 @@ el("resendPhoneCode").addEventListener("click", sendPhoneCode);
 el("verifyPhoneCode").addEventListener("click", async () => {
   const token = el("phoneCode").value.trim();
   if (!pendingPhone) return status("Сначала запросите SMS-код.");
-  if (!/^\\d{4,8}$/.test(token)) return status("Введите код из SMS.");
+  if (!/^\d{4,8}$/.test(token)) return status("Введите код из SMS.");
   status("Проверяем код...");
   try {
     const { data, error } = await db.auth.verifyOtp({ phone: pendingPhone, token, type: "sms" });
