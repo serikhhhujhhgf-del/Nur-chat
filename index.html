@@ -71,6 +71,11 @@
     .workspace { display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;padding-top:16px;min-height:590px; }
     .sidebar { position:relative;padding:16px;background:#101f34;border:1px solid #263f5d;border-radius:18px; }
     .side-heading { display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:17px;margin-bottom:18px; }
+    #chatList{display:flex;flex-direction:column;gap:7px;max-height:310px;overflow-y:auto;margin:4px 0 14px}
+    .chat-list-item{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:10px;text-align:left;background:#172d47;border:1px solid #294765;border-radius:13px;color:#edf7ff}
+    .chat-list-item.active{background:#12486a;border-color:#43bde9}
+    .chat-list-avatar{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#27b8ee,#1556a8);font-weight:900}
+    .chat-list-copy{min-width:0;flex:1}.chat-list-copy b{display:block;font-size:13px}.chat-list-copy small{display:block;color:#91abc5;font-size:11px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .live-pill { font-size:9px;letter-spacing:1px;color:#54e5b0;background:#123d3a;padding:5px 8px;border-radius:20px; }
     .primary-action { background:linear-gradient(100deg,#087fc2,#1761bd);border:1px solid #69cfff;box-shadow:0 7px 20px #087fc244; }
     .side-hint { color:#91a9c4;font-size:11px;margin:3px 0 8px; }.invite-status {color:#8be2ff;font-size:11px;overflow-wrap:anywhere;}
@@ -140,8 +145,10 @@
             <input id="inviteCode" placeholder="Код приглашения">
             <button id="joinInvite" class="join-btn">Войти</button>
           </div>
-          <label class="field-label" for="chatSelect">Выберите переписку</label>
-          <select id="chatSelect"><option value="">Общий чат</option></select>
+          <label class="field-label" for="chatSearch">Поиск чатов</label>
+          <input id="chatSearch" type="search" placeholder="Найти переписку..." style="margin:0 0 8px">
+          <div id="chatList" aria-label="Список чатов"></div>
+          <select id="chatSelect" aria-hidden="true" tabindex="-1" style="display:none"><option value="">Общий чат</option></select>
           <div class="delete-panel"><div class="field-label">Управление перепиской</div><div id="chatDeleteActions" class="chat-delete-actions" style="display:none"><button id="hideChat" type="button">Удалить у меня</button><button id="deleteChatAll" class="delete-all" type="button">Удалить у всех</button></div><p id="deleteHint" class="side-hint">Выберите личный чат, чтобы увидеть действия удаления.</p></div>
           <div class="side-card"><span class="side-icon">🌐</span><div><b>Общий чат</b><small>Общение сообщества</small></div></div>
           <div class="side-footer">NUR CHAT <span>·</span> всегда на связи</div>
@@ -317,6 +324,29 @@ el("openVideoFromPage").addEventListener("click",()=>{if(!activeChatId){el("call
 el("profileLogout").addEventListener("click",()=>el("logout").click());
 
 
+function renderChatList() {
+  const list=el("chatList");
+  if(!list)return;
+  const term=(el("chatSearch")?.value||"").trim().toLowerCase();
+  list.innerHTML="";
+  const options=[...el("chatSelect").options];
+  options.forEach(option=>{
+    const title=option.value ? "Личная переписка · "+option.textContent.split("·").pop().trim() : "Общий чат NUR CHAT";
+    if(term && !title.toLowerCase().includes(term))return;
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="chat-list-item"+((el("chatSelect").value===option.value)?" active":"");
+    const avatar=document.createElement("span");avatar.className="chat-list-avatar";avatar.textContent=option.value?"👤":"🌐";
+    const copy=document.createElement("span");copy.className="chat-list-copy";
+    const name=document.createElement("b");name.textContent=title;
+    const preview=document.createElement("small");preview.textContent=option.value?"Личная переписка":"Общий чат сообщества";
+    copy.append(name,preview);button.append(avatar,copy);
+    button.addEventListener("click",()=>{el("chatSelect").value=option.value;selectChat(option.value);renderChatList();});
+    list.appendChild(button);
+  });
+}
+el("chatSearch").addEventListener("input",renderChatList);
+
 async function refreshChatList() {
   const { data: rows, error } = await db.from("chat_members").select("chat_id").eq("user_id", currentUser.id);
   if (error) { chatStatus(error.message); return; }
@@ -326,11 +356,12 @@ async function refreshChatList() {
   const hiddenIds = new Set((hiddenRows || []).map(x => x.chat_id));
   const visibleIds = ids.filter(id => !hiddenIds.has(id));
   const sel = el("chatSelect"); sel.innerHTML = '<option value="">Общий чат</option>';
-  if (!visibleIds.length) { if (activeChatId && hiddenIds.has(activeChatId)) activeChatId = null; el("callControls").style.display = "none"; el("chatDeleteActions").style.display = "none"; return; }
+  if (!visibleIds.length) { if (activeChatId && hiddenIds.has(activeChatId)) activeChatId = null; el("callControls").style.display = "none"; el("chatDeleteActions").style.display = "none"; renderChatList(); return; }
   const { data: chats, error: e } = await db.from("chats").select("id,invite_code").in("id", visibleIds);
   if (e) { chatStatus(e.message); return; }
   (chats || []).forEach(ch => { const o=document.createElement("option"); o.value=ch.id; o.textContent="Личный чат · "+ch.invite_code.slice(0,6); sel.appendChild(o); });
   if (activeChatId) sel.value=activeChatId;
+  renderChatList();
 }
 async function selectChat(id) {
   activeChatId=id || null; activePartnerId=null;
