@@ -1,4 +1,4 @@
-const CACHE_NAME = "nur-chat-shell-v1";
+const CACHE_NAME = "nur-chat-shell-v2";
 const APP_SHELL = [
   "/Nur-chat/",
   "/Nur-chat/index.html",
