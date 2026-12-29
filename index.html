@@ -87,6 +87,7 @@
     .conversation { min-width:0;display:flex;flex-direction:column;padding:16px;background:linear-gradient(160deg,#132943,#0d1b2e);border:1px solid #294765;border-radius:18px; }
     .conversation-head { gap:11px;padding-bottom:14px;border-bottom:1px solid #2a4059; }.chat-avatar {display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:linear-gradient(140deg,#2bb9ef,#1556a8);font-weight:900;font-size:22px;box-shadow:0 0 18px #22a8e944;}
     .chat-heading {min-width:0;flex:1;}.chat-heading h3 {margin:0;font-size:16px;color:#f0f8ff;}.chat-heading p {margin:4px 0 0;color:#86a6c5;font-size:11px;}
+    .secret-btn{width:auto;margin:0;padding:9px 11px;border-radius:11px;background:#382d55;border:1px solid #a78bfa;color:#eee;font-size:12px;white-space:nowrap}.secret-btn.active{background:#14543f;border-color:#45d49a}
     .call-actions {display:flex;gap:6px;align-items:center;}.delete-panel{margin-top:12px;padding-top:8px;border-top:1px solid #29415d}.chat-delete-actions{display:flex;flex-direction:column;gap:6px;}.chat-delete-actions button{width:100%;margin:0;padding:10px 8px;font-size:11px;background:#263c57;border:1px solid #46617e;}.chat-delete-actions .delete-all{background:#8b2635;border-color:#d45b69;}.call-btn {width:38px;height:38px;margin:0;padding:0;border-radius:12px;background:#174b6e;border:1px solid #3c91c2;font-size:17px;}.hangup-btn {width:auto;margin:0;padding:9px;background:#a52d3a;font-size:11px;}
     .welcome-strip {margin:14px 0;padding:11px 13px;border-radius:11px;background:#123c58;color:#b9eaff;font-size:12px;}.welcome-strip span {color:#ffe08a;margin-right:6px;}
     #messages {flex:1;min-height:260px;max-height:440px;height:auto;overflow-y:auto;background:radial-gradient(ellipse at top,#12263e,#0a1626);padding:12px;border:1px solid #223c58;border-radius:14px;overflow-wrap:anywhere;}
@@ -157,6 +158,7 @@
           <div class="conversation-head">
             <div class="chat-avatar">N</div>
             <div class="chat-heading"><h3 id="chatTitle">Общий чат NUR CHAT</h3><p id="partnerLabel">Сообщество NUR CHAT</p></div>
+            <button id="secretToggle" class="secret-btn" type="button">🔒 Секретный</button>
             <div id="callControls" class="call-actions" style="display:none">
               <button id="voiceCall" class="call-btn" title="Голосовой звонок">☎</button>
               <button id="videoCall" class="call-btn" title="Видеозвонок">▣</button>
@@ -273,6 +275,7 @@ function appendAIMessage(sender, content) {
 }
 
 let currentUser = null, activeChatId = null, activePartnerId = null;
+let secretMode=false, secretPassphrase="";
 let peerConnection = null, localStream = null, callChannel = null;
 let pendingIceCandidates = [], queuedLocalIce = [], canSendIce = false;
 const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
@@ -371,6 +374,7 @@ async function refreshChatList() {
 }
 async function selectChat(id) {
   activeChatId=id || null; activePartnerId=null;
+  secretMode=false; secretPassphrase=""; updateSecretButton();
   el("callControls").style.display=activeChatId ? "block":"none";
   el("chatDeleteActions").style.display=activeChatId ? "flex":"none";
   el("deleteHint").style.display=activeChatId ? "none":"block";
@@ -590,27 +594,30 @@ async function openChat() {
   await loadMessages();
 }
 
+function updateSecretButton(){const b=el("secretToggle");if(!b)return;b.classList.toggle("active",secretMode);b.textContent=secretMode?"🔐 Секретный включён":"🔒 Секретный";}
+function toB64(bytes){let x="";for(const b of bytes)x+=String.fromCharCode(b);return btoa(x);}
+function fromB64(s){const x=atob(s),a=new Uint8Array(x.length);for(let i=0;i<x.length;i++)a[i]=x.charCodeAt(i);return a;}
+async function secretKey(pass,chat){const m=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:new TextEncoder().encode("NURCHAT-SECRET-"+chat),iterations:180000,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);}
+async function encryptSecret(text,chat){const k=await secretKey(secretPassphrase,chat),iv=crypto.getRandomValues(new Uint8Array(12)),out=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(text));return "NURSEC1:"+JSON.stringify({iv:toB64(iv),data:toB64(new Uint8Array(out))});}
+async function decryptSecret(value,chat){const p=JSON.parse(value.slice(8)),k=await secretKey(secretPassphrase,chat),out=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB64(p.iv)},k,fromB64(p.data));return new TextDecoder().decode(out);}
+el("secretToggle").addEventListener("click",()=>{if(!activeChatId){chatStatus("Секретный чат доступен только в личной переписке.");return;}if(secretMode){secretMode=false;secretPassphrase="";updateSecretButton();chatStatus("Секретный режим выключен.");loadMessages();return;}const pass=prompt("Создайте секретную фразу не короче 10 символов. Передайте её собеседнику лично: он должен ввести ТОЧНО такую же фразу на своём устройстве. Не используйте пароль от почты.");if(!pass)return;if(pass.length<10){chatStatus("Секретная фраза должна быть не короче 10 символов.");return;}secretPassphrase=pass;secretMode=true;updateSecretButton();chatStatus("Секретный режим включён только на этом устройстве. Передайте собеседнику ту же фразу безопасно.");loadMessages();});
+updateSecretButton();
+
 async function loadMessages() {
-  let query = db.from("messages").select("*");
-  query = activeChatId ? query.eq("chat_id", activeChatId) : query.is("chat_id", null);
-  const { data, error } = await query.order("created_at", { ascending: true });
-
-  if (error) {
-    el("messages").textContent =
-      "Ошибка загрузки: " + error.message;
-    return;
+  let query=db.from("messages").select("*");
+  query=activeChatId?query.eq("chat_id",activeChatId):query.is("chat_id",null);
+  const {data,error}=await query.order("created_at",{ascending:true});
+  if(error){el("messages").textContent="Ошибка загрузки: "+error.message;return;}
+  el("messages").innerHTML="";
+  for(const item of (data||[])){
+    const div=document.createElement("div");div.className="message";let body=item.content||"";
+    if(body.startsWith("NURSEC1:")){
+      if(secretMode&&activeChatId){try{body="🔐 "+await decryptSecret(body,activeChatId);}catch(_){body="🔒 Не удалось расшифровать. Проверьте секретную фразу.";}}
+      else body="🔒 Секретное сообщение. Включите секретный режим и введите общую секретную фразу.";
+    }
+    div.textContent=(item.email||"Участник")+": "+body;el("messages").appendChild(div);
   }
-
-  el("messages").innerHTML = "";
-
-  data.forEach(item => {
-    const div = document.createElement("div");
-    div.className = "message";
-    div.textContent = (item.email || "Участник") + ": " + item.content;
-    el("messages").appendChild(div);
-  });
-
-  el("messages").scrollTop = el("messages").scrollHeight;
+  el("messages").scrollTop=el("messages").scrollHeight;
 }
 
 el("message").addEventListener("keydown", event => {
@@ -633,8 +640,10 @@ el("send").addEventListener("click", async () => {
   el("send").disabled = true;
   chatStatus("Отправляем сообщение...");
   try {
+    let storedContent=content;
+    if(secretMode){if(!activeChatId){chatStatus("Секретный режим доступен только в личном чате.");return;}storedContent=await encryptSecret(content,activeChatId);}
     const { error: saveMessageError } = await db.from("messages").insert({
-      content,
+      content:storedContent,
       email: user.email,
       user_id: user.id,
       chat_id: activeChatId
