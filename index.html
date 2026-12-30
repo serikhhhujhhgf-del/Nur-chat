@@ -622,24 +622,8 @@ document.querySelectorAll(".oauth").forEach(button => {
   });
 });
 
-el("login").addEventListener("click", async () => {
-  const email = el("email").value.trim();
-  const password = el("password").value;
+// Удалён устаревший обработчик email/пароль: в текущей форме таких полей нет.
 
-  if (!email || !password) {
-    status("Введите электронную почту и пароль.");
-    return;
-  }
-
-  status("Входим...");
-  let error;
-  try { ({ error } = await db.auth.signInWithPassword({ email, password })); }
-  catch (e) { return status("Ошибка входа: " + (e?.message || String(e))); }
-
-  if (error) return status(error.message);
-
-  openChat();
-});
 
 async function openChat() {
   const {data:userData}=await db.auth.getUser(); currentUser=userData.user;
