@@ -151,7 +151,7 @@
     <section id="auth">
       <h3>Создать аккаунт NUR CHAT</h3>
       <p style="color:#b4c8dc;font-size:13px">Регистрация и вход в NUR CHAT по номеру телефона.</p>
-      <input id="fullName"/> type="text" placeholder="Имя и фамилия" autocomplete="name">
+      <input id="fullName" type="text" placeholder="Имя и фамилия" autocomplete="name">
       <input id="username" type="text" placeholder="Придумайте логин, например nur_user" autocomplete="username">
       <input id="phone" type="tel" inputmode="tel" placeholder="+7 700 123 45 67" autocomplete="tel">
 <button id="requestPhoneCode" class="primary-action" type="button">Получить код по SMS</button>
@@ -559,6 +559,8 @@ function watchCalls() {
 
 
 let pendingPhone = "";
+// SMS is the active delivery method until an official WhatsApp provider is connected.
+let phoneDeliveryMethod = "sms";
 function normalizePhone(value) {
   let phone = value.trim().replace(/[()\s-]/g, "");
   if (phone.startsWith("8") && phone.length === 11) phone = "+7" + phone.slice(1);
