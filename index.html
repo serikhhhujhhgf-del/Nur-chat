@@ -693,7 +693,7 @@ el("send").addEventListener("click", async () => {
     if(secretMode){if(!activeChatId){chatStatus("Секретный режим доступен только в личном чате.");return;}storedContent=await encryptSecret(content,activeChatId);}
     const { error: saveMessageError } = await db.from("messages").insert({
       content:storedContent,
-      email: user.email,
+      email: user.email || user.user_metadata?.full_name || "Гость NUR CHAT",
       user_id: user.id,
       chat_id: activeChatId
     });
@@ -770,9 +770,36 @@ el("logout").addEventListener("click", async () => {
   status("Вы вышли из аккаунта.");
 });
 
-db.auth.getSession().then(({ data }) => {
-  if (data.session) openChat();
-});
+// Автоматический гостевой вход: пользователь сразу попадает в чат без формы регистрации.
+async function startNURChat() {
+  el("auth").style.display = "none";
+  status("Подключаем гостевой режим...");
+  try {
+    let { data, error } = await db.auth.getSession();
+    if (error) throw error;
+    if (!data.session) {
+      const guest = await db.auth.signInAnonymously();
+      if (guest.error) throw guest.error;
+      data = { session: guest.data.session };
+    }
+    if (!data.session) throw new Error("Не удалось создать гостевую сессию.");
+    await openChat();
+    const name = currentUser?.user_metadata?.full_name || "Гость";
+    const chip = document.querySelector(".profile-chip");
+    if (chip) {
+      const label = chip.querySelector("span:nth-child(2)");
+      if (label) label.textContent = name + " · гостевой режим";
+    }
+    const logout = el("logout");
+    if (logout) logout.style.display = "none";
+    chatStatus("Вы вошли без регистрации. Можно пользоваться NUR CHAT.");
+  } catch (e) {
+    el("chat").style.display = "none";
+    el("auth").style.display = "block";
+    status("Гостевой вход пока не включён в настройках Supabase: " + (e?.message || String(e)));
+  }
+}
+startNURChat();
 </script>
 </body>
 </html>
