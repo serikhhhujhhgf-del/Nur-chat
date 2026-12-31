@@ -776,7 +776,7 @@ el("showLogin").addEventListener("click", () => setAuthMode("login"));
 function openAuthFromSplash(mode) {
   document.body.classList.add("auth-fixed");
   const splash = el("splashScreen");
-  if (splash) { splash.classList.add("hide"); setTimeout(() => splash.remove(), 700); }
+  if (splash) splash.classList.add("hide");
   el("chat").style.display = "none";
   el("auth").style.display = "block";
   setAuthMode(mode);
@@ -847,8 +847,34 @@ el("splashGoogle").addEventListener("click", startGoogleOnly);
 // Удалён устаревший обработчик email/пароль: в текущей форме таких полей нет.
 
 
+let chatBackHandlerInstalled = false;
+let chatHistoryEntry = false;
+
+function returnToFirstScreen() {
+  endCallLocal();
+  el("chat").style.display = "none";
+  el("auth").style.display = "none";
+  document.body.classList.remove("auth-fixed");
+  const splash = el("splashScreen");
+  if (splash) {
+    splash.style.display = "grid";
+    splash.classList.remove("hide");
+  }
+  chatHistoryEntry = false;
+}
+
+window.addEventListener("popstate", () => {
+  if (el("chat").style.display === "block") {
+    returnToFirstScreen();
+  }
+});
+
 async function openChat() {
   const {data:userData}=await db.auth.getUser(); currentUser=userData.user;
+  if (!chatHistoryEntry) {
+    history.pushState({nurChatScreen:"chat"}, "", location.href);
+    chatHistoryEntry = true;
+  }
   el("auth").style.display = "none";
   el("chat").style.display = "block";
   showPage(["chats","contacts","calls","ai","profile"].includes(location.hash.slice(1))?location.hash.slice(1):"chats",false);
