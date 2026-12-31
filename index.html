@@ -313,6 +313,12 @@
     body.auth-fixed #auth details { padding-top:7px; margin-top:7px !important; }
     body.auth-fixed #auth details button { padding:8px; }
     body.auth-fixed #auth #status { margin:4px 0; }
+    body.auth-fixed #auth .oauth,
+    body.auth-fixed #auth details { display:none !important; }
+    body.auth-fixed #auth #fullName,
+    body.auth-fixed #auth #username { display:none !important; }
+    body.auth-fixed #auth { touch-action:pan-x; }
+    body.auth-fixed, body.auth-fixed html { overflow:hidden !important; }
     @media(max-height:760px) {
       body.auth-fixed .auth-brand { margin-bottom:5px !important; padding-bottom:5px !important; }
       body.auth-fixed #auth { padding:8px 12px !important; max-height:calc(100dvh - 65px); }
@@ -347,8 +353,6 @@
       </div>
       <h3 id="authTitle">Создать аккаунт NUR CHAT</h3>
       <p id="authDescription" style="color:#b4c8dc;font-size:13px">Укажите имя, логин и номер телефона для регистрации.</p>
-      <input id="fullName" type="text" placeholder="Имя и фамилия" autocomplete="name">
-      <input id="username" type="text" placeholder="Придумайте логин, например nur_user" autocomplete="username">
       <input id="phone" type="tel" inputmode="tel" placeholder="+7 700 123 45 67" autocomplete="tel">
 <button id="requestPhoneCode" class="primary-action" type="button">Получить код по SMS</button>
       <div id="phoneCodeArea" style="display:none">
@@ -357,12 +361,7 @@
         <button id="resendPhoneCode" type="button" style="background:#292929;border:1px solid #555">Отправить код повторно</button>
       </div>
       <p id="status" aria-live="polite"></p>
-      <p style="font-size:12px;color:#a9a9a9">Указывайте номер в международном формате. SMS-подтверждение заработает после подключения SMS-провайдера в Supabase.</p>
-      <button type="button" class="oauth" data-provider="google" style="width:100%;margin-top:14px;background:#fff;color:#222;border:1px solid #ddd;border-radius:12px;padding:13px;font-weight:700">🌐 Зарегистрироваться / войти через Google</button>
-      <details style="margin-top:12px;color:#bbb"><summary>Другие способы входа</summary>
-        <button type="button" class="oauth" data-provider="facebook">Продолжить с Facebook</button>
-        <button type="button" class="oauth" data-provider="apple">Продолжить с Apple</button>
-      </details>
+      <p id="phoneHelp" style="font-size:12px;color:#a9a9a9">Укажите номер в международном формате. Код придёт по SMS после подключения SMS-провайдера.</p>
     </section>
 
     <section id="chat" class="app-shell">
@@ -759,10 +758,9 @@ let authMode = "register";
 function setAuthMode(mode) {
   authMode = mode;
   const registering = mode === "register";
-  el("fullName").style.display = registering ? "block" : "none";
-  el("username").style.display = registering ? "block" : "none";
-  el("authTitle").textContent = registering ? "Создать аккаунт NUR CHAT" : "Войти в NUR CHAT";
-  el("authDescription").textContent = registering ? "Укажите имя, логин и номер телефона для регистрации." : "Введите номер телефона, чтобы получить код и войти.";
+  el("authTitle").textContent = registering ? "Регистрация" : "Вход по номеру телефона";
+  el("authDescription").textContent = registering ? "Введите номер телефона для создания аккаунта." : "Введите номер телефона, чтобы получить код для входа.";
+  el("phoneHelp").textContent = registering ? "Только номер телефона. Вход через Google здесь не используется." : "Код для входа будет отправлен по SMS.";
   el("requestPhoneCode").textContent = registering ? "Зарегистрироваться по SMS" : "Получить код для входа";
   el("showRegister").classList.toggle("active", registering);
   el("showLogin").classList.toggle("active", !registering);
@@ -790,18 +788,14 @@ function normalizePhone(value) {
   return phone;
 }
 async function sendPhoneCode() {
-  const fullName = el("fullName").value.trim();
-  const username = el("username").value.trim().replace(/^@/, "").toLowerCase();
   const phone = normalizePhone(el("phone").value);
-  if (authMode === "register" && fullName.length < 2) return status("Введите имя и фамилию.");
-  if (authMode === "register" && !/^[a-z0-9_]{3,20}$/.test(username)) return status("Логин: 3–20 символов, только латинские буквы, цифры и _.");
   if (!/^\+[1-9]\d{7,14}$/.test(phone)) return status("Введите номер в международном формате, например +77001234567.");
   pendingPhone = phone;
   status("Отправляем SMS-код...");
   try {
     const { error } = await db.auth.signInWithOtp({
       phone,
-      options: { shouldCreateUser: authMode === "register", data: authMode === "register" ? { full_name: fullName, username } : undefined }
+      options: { shouldCreateUser: authMode === "register" }
     });
     if (error) return status("Не удалось отправить SMS: " + error.message);
     el("phoneCodeArea").style.display = "block";
@@ -820,12 +814,6 @@ el("verifyPhoneCode").addEventListener("click", async () => {
   try {
     const { data, error } = await db.auth.verifyOtp({ phone: pendingPhone, token, type: "sms" });
     if (error) return status("Код не принят: " + error.message);
-    const fullName = el("fullName").value.trim();
-    const username = el("username").value.trim().replace(/^@/, "").toLowerCase();
-    if (authMode === "register") {
-      const { error: profileError } = await db.auth.updateUser({ data: { full_name: fullName, username } });
-      if (profileError) console.warn("Profile metadata:", profileError.message);
-    }
     if (!data.session) return status("Номер подтверждён. Теперь войдите по этому номеру и запросите код ещё раз.");
     status("Номер подтверждён. Добро пожаловать в NUR CHAT!");
     await openChat();
@@ -834,17 +822,23 @@ el("verifyPhoneCode").addEventListener("click", async () => {
   }
 });
 
-document.querySelectorAll(".oauth").forEach(button => {
-  button.addEventListener("click", async () => {
-    const provider = button.dataset.provider;
-    status("Переходим к входу через " + provider + "...");
-    const { error } = await db.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: location.origin + location.pathname }
-    });
-    if (error) status("Вход через " + provider + " пока не настроен: " + error.message);
+async function startGoogleOnly() {
+  const splash = el("splashScreen");
+  if (splash) { splash.classList.add("hide"); setTimeout(() => splash.remove(), 700); }
+  document.body.classList.add("auth-fixed");
+  el("chat").style.display = "none";
+  el("auth").style.display = "none";
+  const { error } = await db.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.origin + location.pathname }
   });
-});
+  if (error) {
+    el("auth").style.display = "block";
+    setAuthMode("login");
+    status("Вход через Google пока не настроен: " + error.message);
+  }
+}
+el("splashGoogle").addEventListener("click", startGoogleOnly);
 
 // Удалён устаревший обработчик email/пароль: в текущей форме таких полей нет.
 
