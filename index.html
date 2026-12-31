@@ -328,7 +328,7 @@
       body.auth-fixed #auth button { padding:9px 8px; }
     }
 
-      .auth-mode-switch{display:none!important}
+      .auth-mode-switch{display:none!important}\n    #authGoogle { width:100%; margin-top:10px; padding:14px; border-radius:12px; color:#f2d58d; background:#211a0e; border:1px solid #8b6a2c; font-weight:800; }
   </style>
 </head>
 <body>
@@ -354,8 +354,11 @@
       </div>
       <h3 id="authTitle">Создать аккаунт NUR CHAT</h3>
       <p id="authDescription" style="color:#b4c8dc;font-size:13px">Укажите имя, логин и номер телефона для регистрации.</p>
-      <input id="phone" type="tel" inputmode="tel" placeholder="+7 700 123 45 67" autocomplete="tel">
-<button id="requestPhoneCode" class="primary-action" type="button">Получить код по SMS</button>
+      <div id="phoneRegisterFields">
+        <input id="phone" type="tel" inputmode="tel" placeholder="+7 700 123 45 67" autocomplete="tel">
+        <button id="requestPhoneCode" class="primary-action" type="button">Зарегистрироваться по SMS</button>
+      </div>
+      <button id="authGoogle" class="oauth" type="button" style="display:none">Войти через Google</button>
       <div id="phoneCodeArea" style="display:none">
         <input id="phoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Код подтверждения">
         <button id="verifyPhoneCode" type="button">Подтвердить номер и войти</button>
@@ -759,17 +762,15 @@ let authMode = "register";
 function setAuthMode(mode) {
   authMode = mode;
   const registering = mode === "register";
-  el("authTitle").textContent = registering ? "Регистрация" : "";
-  el("authDescription").textContent = registering ? "Введите номер телефона для создания аккаунта." : "Введите номер телефона, чтобы получить код для входа.";
-  el("phoneHelp").textContent = registering ? "Только номер телефона. Вход через Google здесь не используется." : "Код для входа будет отправлен по SMS.";
-  el("requestPhoneCode").textContent = registering ? "Зарегистрироваться по SMS" : "Войти";
-  el("showRegister").style.display = registering ? "inline-flex" : "none";
-  el("showLogin").style.display = registering ? "none" : "inline-flex";
-  el("showRegister").classList.toggle("active", registering);
-  el("showLogin").classList.toggle("active", !registering);
+  el("authTitle").textContent = registering ? "Регистрация" : "Войти";
+  el("authDescription").textContent = registering ? "Введите номер телефона для создания аккаунта." : "Продолжите вход через Google.";
+  el("phoneRegisterFields").style.display = registering ? "block" : "none";
   el("phoneCodeArea").style.display = "none";
+  el("phoneHelp").style.display = registering ? "block" : "none";
+  el("authGoogle").style.display = registering ? "none" : "block";
   status("");
 }
+el("authGoogle").addEventListener("click", startGoogleOnly);
 el("showRegister").addEventListener("click", () => setAuthMode("register"));
 el("showLogin").addEventListener("click", () => setAuthMode("login"));
 function openAuthFromSplash(mode) {
