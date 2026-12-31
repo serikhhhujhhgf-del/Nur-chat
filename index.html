@@ -163,26 +163,28 @@
     }
 
 
-    /* NUR CHAT cover: edge-to-edge full-screen artwork on phones */
+    /* NUR CHAT cover: fit the complete golden artwork without cropping */
     .brand-cover {
       display:block !important;
       width:100vw !important;
       max-width:none !important;
-      height:100svh !important;
-      min-height:560px;
+      height:min(78svh, 720px) !important;
+      min-height:0 !important;
       aspect-ratio:auto !important;
-      object-fit:cover !important;
+      object-fit:contain !important;
+      object-position:center !important;
+      background:#050505 !important;
       border-radius:0 !important;
-      margin:0 calc(50% - 50vw) 18px !important;
+      margin:0 calc(50% - 50vw) 14px !important;
       box-shadow:none !important;
     }
     @media(max-width:720px) {
       .box { padding-top:0 !important; }
       .brand-cover {
         width:100vw !important;
-        height:100svh !important;
-        min-height:560px;
-        margin:0 calc(50% - 50vw) 18px !important;
+        height:min(72svh, 650px) !important;
+        min-height:0 !important;
+        margin:0 calc(50% - 50vw) 12px !important;
       }
     }
 
@@ -190,7 +192,7 @@
 </head>
 <body>
   <div class="box">
-    <img class="brand-cover" src="nur-chat-cover.svg?v=3" alt="NUR CHAT — Общайся, звони, дружи">
+    <img class="brand-cover" src="nur-chat-cover.svg?v=4" alt="NUR CHAT — Общайся, звони, дружи">
     <h1>🌙 NUR CHAT</h1>
     <button id="installApp" type="button" style="display:none;max-width:340px;margin:0 auto 18px;background:linear-gradient(100deg,#087fc2,#1761bd);border:1px solid #69cfff">⬇ Установить NUR CHAT</button>
 
