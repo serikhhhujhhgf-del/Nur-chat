@@ -328,6 +328,7 @@
       body.auth-fixed #auth button { padding:9px 8px; }
     }
 
+      .auth-mode-switch{display:none!important}
   </style>
 </head>
 <body>
@@ -758,7 +759,7 @@ let authMode = "register";
 function setAuthMode(mode) {
   authMode = mode;
   const registering = mode === "register";
-  el("authTitle").textContent = registering ? "Регистрация" : "Вход по номеру телефона";
+  el("authTitle").textContent = registering ? "Регистрация" : "Вход";
   el("authDescription").textContent = registering ? "Введите номер телефона для создания аккаунта." : "Введите номер телефона, чтобы получить код для входа.";
   el("phoneHelp").textContent = registering ? "Только номер телефона. Вход через Google здесь не используется." : "Код для входа будет отправлен по SMS.";
   el("requestPhoneCode").textContent = registering ? "Зарегистрироваться по SMS" : "Получить код для входа";
