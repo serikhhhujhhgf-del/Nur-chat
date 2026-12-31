@@ -274,7 +274,55 @@
       .box { padding:14px !important; }
       #auth { padding:17px 14px; }
     }
-\n  </style>
+\n
+    /* Auth screen: fixed to the phone viewport, no page scrolling */
+    body.auth-fixed {
+      position:fixed !important; inset:0 !important;
+      width:100% !important; height:100vh !important; height:100dvh !important;
+      padding:0 !important; margin:0 !important; overflow:hidden !important;
+      overscroll-behavior:none; touch-action:pan-x;
+    }
+    body.auth-fixed > .box {
+      position:fixed !important; inset:0 !important;
+      display:flex !important; flex-direction:column !important;
+      align-items:center !important; justify-content:center !important;
+      box-sizing:border-box !important; width:100% !important; max-width:none !important;
+      height:100vh !important; height:100dvh !important; min-height:0 !important;
+      margin:0 !important; padding:10px 14px !important;
+      overflow:hidden !important; border:0 !important; border-radius:0 !important;
+    }
+    body.auth-fixed .auth-brand {
+      flex:0 0 auto; margin:0 auto 10px !important; padding:4px 0 9px !important;
+      gap:10px;
+    }
+    body.auth-fixed .auth-brand-mark { width:42px; height:42px; flex-basis:42px; font-size:24px; border-radius:13px; }
+    body.auth-fixed .auth-brand h1 { font-size:clamp(22px,6vw,29px); }
+    body.auth-fixed .auth-brand p { font-size:9px; }
+    body.auth-fixed #installApp { display:none !important; }
+    body.auth-fixed #auth {
+      flex:0 1 auto; width:min(100%,460px); max-width:460px;
+      box-sizing:border-box; max-height:calc(100dvh - 82px);
+      margin:0 auto !important; padding:12px 14px !important;
+      overflow:hidden !important;
+    }
+    body.auth-fixed #auth .auth-mode-switch { margin:0 0 10px !important; }
+    body.auth-fixed #auth h3 { font-size:19px; margin-bottom:5px; }
+    body.auth-fixed #auth > p:first-of-type { font-size:12px !important; margin:5px 0 8px; }
+    body.auth-fixed #auth input { padding:11px 12px; margin:5px 0; }
+    body.auth-fixed #auth button { padding:11px 10px; margin-top:6px; }
+    body.auth-fixed #auth details { padding-top:7px; margin-top:7px !important; }
+    body.auth-fixed #auth details button { padding:8px; }
+    body.auth-fixed #auth #status { margin:4px 0; }
+    @media(max-height:760px) {
+      body.auth-fixed .auth-brand { margin-bottom:5px !important; padding-bottom:5px !important; }
+      body.auth-fixed #auth { padding:8px 12px !important; max-height:calc(100dvh - 65px); }
+      body.auth-fixed #auth input { padding:9px 10px; margin:3px 0; }
+      body.auth-fixed #auth .auth-mode-switch { margin-bottom:6px !important; }
+      body.auth-fixed #auth > p:first-of-type { margin:3px 0 5px; }
+      body.auth-fixed #auth button { padding:9px 8px; }
+    }
+
+  </style>
 </head>
 <body>
   <div id="splashScreen" aria-label="NUR CHAT">
@@ -293,7 +341,6 @@
     <button id="installApp" type="button" style="display:none;max-width:340px;margin:0 auto 18px;background:linear-gradient(100deg,#087fc2,#1761bd);border:1px solid #69cfff">⬇ Установить NUR CHAT</button>
 
     <section id="auth">
-      <img class="auth-cover" src="nur-chat-cover.svg?v=7" alt="NUR CHAT — чёрно-золотая заставка">
       <div class="auth-mode-switch">
         <button id="showRegister" type="button" class="auth-mode active">Регистрация</button>
         <button id="showLogin" type="button" class="auth-mode">Войти</button>
@@ -725,6 +772,7 @@ function setAuthMode(mode) {
 el("showRegister").addEventListener("click", () => setAuthMode("register"));
 el("showLogin").addEventListener("click", () => setAuthMode("login"));
 function openAuthFromSplash(mode) {
+  document.body.classList.add("auth-fixed");
   const splash = el("splashScreen");
   if (splash) { splash.classList.add("hide"); setTimeout(() => splash.remove(), 700); }
   el("chat").style.display = "none";
