@@ -232,6 +232,10 @@
     }
     .auth-brand h1 { margin:0; color:#f2d58d; font-size:clamp(25px,7vw,34px); letter-spacing:2px; }
     .auth-brand p { margin:5px 0 0; color:#b18a42; font-size:10px; letter-spacing:2px; }
+    .auth-cover { display:block; width:100%; max-height:190px; object-fit:contain; object-position:center; margin:0 auto 12px; background:#050505; }
+    .auth-mode-switch { display:flex; gap:8px; margin:8px 0 18px; }
+    #auth .auth-mode { flex:1; margin:0; color:#d9c18c; background:#17130c; border:1px solid #6e531f; }
+    #auth .auth-mode.active { color:#171007; background:linear-gradient(110deg,#f8e6a7,#b9852e); border-color:#ffe6a0; }
     #auth { max-width:460px; margin:0 auto; padding:20px; border:1px solid #60491f;
       border-radius:20px; background:linear-gradient(145deg,#19150e,#080808);
       box-shadow:0 14px 45px #0009; }
@@ -265,8 +269,13 @@
     <button id="installApp" type="button" style="display:none;max-width:340px;margin:0 auto 18px;background:linear-gradient(100deg,#087fc2,#1761bd);border:1px solid #69cfff">⬇ Установить NUR CHAT</button>
 
     <section id="auth">
-      <h3>Создать аккаунт NUR CHAT</h3>
-      <p style="color:#b4c8dc;font-size:13px">Регистрация и вход в NUR CHAT по номеру телефона.</p>
+      <img class="auth-cover" src="nur-chat-cover.svg?v=7" alt="NUR CHAT — чёрно-золотая заставка">
+      <div class="auth-mode-switch">
+        <button id="showRegister" type="button" class="auth-mode active">Регистрация</button>
+        <button id="showLogin" type="button" class="auth-mode">Войти</button>
+      </div>
+      <h3 id="authTitle">Создать аккаунт NUR CHAT</h3>
+      <p id="authDescription" style="color:#b4c8dc;font-size:13px">Укажите имя, логин и номер телефона для регистрации.</p>
       <input id="fullName" type="text" placeholder="Имя и фамилия" autocomplete="name">
       <input id="username" type="text" placeholder="Придумайте логин, например nur_user" autocomplete="username">
       <input id="phone" type="tel" inputmode="tel" placeholder="+7 700 123 45 67" autocomplete="tel">
@@ -675,6 +684,22 @@ function watchCalls() {
 
 
 let pendingPhone = "";
+let authMode = "register";
+function setAuthMode(mode) {
+  authMode = mode;
+  const registering = mode === "register";
+  el("fullName").style.display = registering ? "block" : "none";
+  el("username").style.display = registering ? "block" : "none";
+  el("authTitle").textContent = registering ? "Создать аккаунт NUR CHAT" : "Войти в NUR CHAT";
+  el("authDescription").textContent = registering ? "Укажите имя, логин и номер телефона для регистрации." : "Введите номер телефона, чтобы получить код и войти.";
+  el("requestPhoneCode").textContent = registering ? "Зарегистрироваться по SMS" : "Получить код для входа";
+  el("showRegister").classList.toggle("active", registering);
+  el("showLogin").classList.toggle("active", !registering);
+  el("phoneCodeArea").style.display = "none";
+  status("");
+}
+el("showRegister").addEventListener("click", () => setAuthMode("register"));
+el("showLogin").addEventListener("click", () => setAuthMode("login"));
 // SMS is the active delivery method until an official WhatsApp provider is connected.
 let phoneDeliveryMethod = "sms";
 function normalizePhone(value) {
@@ -687,15 +712,15 @@ async function sendPhoneCode() {
   const fullName = el("fullName").value.trim();
   const username = el("username").value.trim().replace(/^@/, "").toLowerCase();
   const phone = normalizePhone(el("phone").value);
-  if (fullName.length < 2) return status("Введите имя и фамилию.");
-  if (!/^[a-z0-9_]{3,20}$/.test(username)) return status("Логин: 3–20 символов, только латинские буквы, цифры и _.");
+  if (authMode === "register" && fullName.length < 2) return status("Введите имя и фамилию.");
+  if (authMode === "register" && !/^[a-z0-9_]{3,20}$/.test(username)) return status("Логин: 3–20 символов, только латинские буквы, цифры и _.");
   if (!/^\+[1-9]\d{7,14}$/.test(phone)) return status("Введите номер в международном формате, например +77001234567.");
   pendingPhone = phone;
   status("Отправляем SMS-код...");
   try {
     const { error } = await db.auth.signInWithOtp({
       phone,
-      options: { shouldCreateUser: true, data: { full_name: fullName, username } }
+      options: { shouldCreateUser: authMode === "register", data: authMode === "register" ? { full_name: fullName, username } : undefined }
     });
     if (error) return status("Не удалось отправить SMS: " + error.message);
     el("phoneCodeArea").style.display = "block";
@@ -716,8 +741,10 @@ el("verifyPhoneCode").addEventListener("click", async () => {
     if (error) return status("Код не принят: " + error.message);
     const fullName = el("fullName").value.trim();
     const username = el("username").value.trim().replace(/^@/, "").toLowerCase();
-    const { error: profileError } = await db.auth.updateUser({ data: { full_name: fullName, username } });
-    if (profileError) console.warn("Profile metadata:", profileError.message);
+    if (authMode === "register") {
+      const { error: profileError } = await db.auth.updateUser({ data: { full_name: fullName, username } });
+      if (profileError) console.warn("Profile metadata:", profileError.message);
+    }
     if (!data.session) return status("Номер подтверждён. Теперь войдите по этому номеру и запросите код ещё раз.");
     status("Номер подтверждён. Добро пожаловать в NUR CHAT!");
     await openChat();
@@ -886,36 +913,25 @@ el("logout").addEventListener("click", async () => {
   status("Вы вышли из аккаунта.");
 });
 
-// Автоматический гостевой вход: пользователь сразу попадает в чат без формы регистрации.
-async function startNURChat() {
-  el("auth").style.display = "none";
-  status("Подключаем гостевой режим...");
+// Показываем форму входа новым посетителям; существующую сессию восстанавливаем автоматически.
+async function initializeNURChat() {
   try {
-    let { data, error } = await db.auth.getSession();
+    const { data, error } = await db.auth.getSession();
     if (error) throw error;
-    if (!data.session) {
-      const guest = await db.auth.signInAnonymously();
-      if (guest.error) throw guest.error;
-      data = { session: guest.data.session };
+    if (data.session) {
+      await openChat();
+    } else {
+      el("auth").style.display = "block";
+      el("chat").style.display = "none";
+      setAuthMode("register");
     }
-    if (!data.session) throw new Error("Не удалось создать гостевую сессию.");
-    await openChat();
-    const name = currentUser?.user_metadata?.full_name || "Гость";
-    const chip = document.querySelector(".profile-chip");
-    if (chip) {
-      const label = chip.querySelector("span:nth-child(2)");
-      if (label) label.textContent = name + " · гостевой режим";
-    }
-    const logout = el("logout");
-    if (logout) logout.style.display = "none";
-    chatStatus("Вы вошли без регистрации. Можно пользоваться NUR CHAT.");
   } catch (e) {
-    el("chat").style.display = "none";
     el("auth").style.display = "block";
-    status("Гостевой вход пока не включён в настройках Supabase: " + (e?.message || String(e)));
+    el("chat").style.display = "none";
+    status("Не удалось проверить вход: " + (e?.message || String(e)));
   }
 }
-startNURChat();
+initializeNURChat();
 </script>
 <script>
   // Show the NUR CHAT opening screen for three seconds, then reveal sign-in.
