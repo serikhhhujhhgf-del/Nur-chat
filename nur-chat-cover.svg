@@ -1,22 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900">
 <defs>
- <radialGradient id="bg"><stop stop-color="#123d75"/><stop offset="1" stop-color="#07101f"/></radialGradient>
- <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#72e5ff"/><stop offset=".5" stop-color="#1688e8"/><stop offset="1" stop-color="#0642a5"/></linearGradient>
- <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fff1a6"/><stop offset="1" stop-color="#c58a24"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <radialGradient id="bg"><stop stop-color="#30210a"/><stop offset=".58" stop-color="#100d08"/><stop offset="1" stop-color="#030303"/></radialGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5c4"/><stop offset=".22" stop-color="#e8c76b"/><stop offset=".52" stop-color="#a87520"/><stop offset=".78" stop-color="#f8e5a0"/><stop offset="1" stop-color="#8b5a13"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <rect width="900" height="900" fill="url(#bg)"/>
-<circle cx="450" cy="385" r="285" fill="none" stroke="#238bd4" stroke-width="3" opacity=".55"/>
-<ellipse cx="450" cy="385" rx="340" ry="125" fill="none" stroke="#52caff" stroke-width="5" opacity=".7" transform="rotate(-22 450 385)"/>
-<circle cx="450" cy="385" r="190" fill="#0b2546" stroke="#45bfff" stroke-width="5"/>
-<path d="M280 390 Q330 270 445 275 Q555 280 615 375 Q550 360 505 415 Q440 485 355 455Z" fill="#1678bd" opacity=".8"/>
-<path d="M300 430 Q390 500 505 440 Q565 410 610 420 Q550 535 420 550 Q335 520 300 430Z" fill="#0d4e8e" opacity=".9"/>
-<path d="M450 190 Q510 125 570 190 L545 190 L545 225 L475 225 L475 190Z" fill="url(#gold)" stroke="#ffe8a0" stroke-width="6"/>
-<path d="M270 300 Q270 235 340 235 H560 Q630 235 630 305 V455 Q630 525 560 525 H405 L320 590 V525 Q270 515 270 455Z" fill="url(#blue)" stroke="#a6edff" stroke-width="10" filter="url(#glow)"/>
-<text x="450" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="90" font-weight="900" fill="white" letter-spacing="2">NUR</text>
-<text x="450" y="490" text-anchor="middle" font-family="Arial,sans-serif" font-size="76" font-weight="900" fill="white" letter-spacing="1">CHAT</text>
-<path d="M625 570 Q625 535 665 535 H760 Q800 535 800 575 V640 Q800 680 760 680 H710 L665 720 V680 Q625 680 625 640Z" fill="#f8fbff" stroke="#9ddcff" stroke-width="8"/>
-<circle cx="690" cy="610" r="10" fill="#1688e8"/><circle cx="720" cy="610" r="10" fill="#1688e8"/><circle cx="750" cy="610" r="10" fill="#1688e8"/>
-<text x="450" y="770" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#d9f4ff">ОБЩАЙСЯ • ЗВОНИ • ДРУЖИ</text>
-<text x="450" y="825" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" fill="#e8c875">ВСЕГДА НА СВЯЗИ</text>
+<circle cx="450" cy="385" r="315" fill="none" stroke="url(#gold)" stroke-width="3" opacity=".65"/>
+<circle cx="450" cy="385" r="280" fill="none" stroke="#b88a38" stroke-width="1.5" opacity=".5"/>
+<path d="M450 105 L478 185 L560 155 L530 238 L615 265 L530 292 L560 375 L478 345 L450 425 L422 345 L340 375 L370 292 L285 265 L370 238 L340 155 L422 185Z" fill="none" stroke="url(#gold)" stroke-width="3" opacity=".45"/>
+<path d="M285 330 Q285 270 350 270 H550 Q615 270 615 335 V465 Q615 530 550 530 H420 L320 605 V530 Q285 520 285 465Z" fill="#100d08" stroke="url(#gold)" stroke-width="9" filter="url(#glow)"/>
+<text x="450" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="112" font-weight="900" letter-spacing="5" fill="url(#gold)">NUR</text>
+<text x="450" y="500" text-anchor="middle" font-family="Arial,sans-serif" font-size="94" font-weight="900" letter-spacing="3" fill="url(#gold)">CHAT</text>
+<path d="M330 660 H570" stroke="url(#gold)" stroke-width="3"/>
+<text x="450" y="720" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="3" fill="#f1d58b">ОБЩАЙСЯ • ЗВОНИ • ДРУЖИ</text>
+<text x="450" y="775" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" letter-spacing="5" fill="#b98a38">ВСЕГДА НА СВЯЗИ</text>
 </svg>
