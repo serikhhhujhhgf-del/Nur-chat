@@ -140,6 +140,28 @@
     input:focus { outline:1px solid #aaa; }
     @media(max-width:720px) { .box { background:#090909; } }
 
+    /* Полноэкранная обложка NUR CHAT: без круглой обрезки */
+    .brand-cover {
+      display:block;
+      width:100%;
+      max-width:none;
+      height:min(72svh,760px);
+      aspect-ratio:auto;
+      object-fit:contain;
+      border-radius:0;
+      margin:0 auto 14px;
+      box-shadow:0 0 34px #d9a72a22;
+    }
+    @media(max-width:720px) {
+      .brand-cover {
+        width:calc(100% + 24px);
+        max-width:none;
+        height: min(72svh, 700px);
+        margin:0 -12px 14px;
+        border-radius:0;
+      }
+    }
+
   </style>
 </head>
 <body>
