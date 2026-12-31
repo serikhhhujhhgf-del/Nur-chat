@@ -762,8 +762,8 @@ function setAuthMode(mode) {
   el("authDescription").textContent = registering ? "Введите номер телефона для создания аккаунта." : "Введите номер телефона, чтобы получить код для входа.";
   el("phoneHelp").textContent = registering ? "Только номер телефона. Вход через Google здесь не используется." : "Код для входа будет отправлен по SMS.";
   el("requestPhoneCode").textContent = registering ? "Зарегистрироваться по SMS" : "Получить код для входа";
-  el("showRegister").style.display = registering ? "none" : "inline-flex";
-  el("showLogin").style.display = registering ? "inline-flex" : "none";
+  el("showRegister").style.display = registering ? "inline-flex" : "none";
+  el("showLogin").style.display = registering ? "none" : "inline-flex";
   el("showRegister").classList.toggle("active", registering);
   el("showLogin").classList.toggle("active", !registering);
   el("phoneCodeArea").style.display = "none";
