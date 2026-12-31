@@ -214,6 +214,25 @@
       background:#030303; transform:none !important; animation:none !important;
     }
     #splashScreen.hide { opacity:0; visibility:hidden; pointer-events:none; }
+    .splash-actions {
+      position:absolute; z-index:2; left:0; right:0;
+      bottom:max(22px,env(safe-area-inset-bottom));
+      display:flex; flex-direction:column; align-items:center; gap:10px;
+      width:min(88vw,430px); margin:0 auto;
+    }
+    .splash-actions button {
+      width:100%; margin:0; min-height:54px; border-radius:16px;
+      font-size:clamp(17px,4.5vw,21px); font-weight:800;
+      color:#171007; background:linear-gradient(110deg,#ffe9a6,#c18b2d);
+      border:1px solid #ffe6a0; box-shadow:0 5px 24px #d9a72a44;
+    }
+    .splash-actions #splashLogin {
+      color:#f2d58d; background:rgba(5,5,5,.9); border:1px solid #d6ad52;
+    }
+    .splash-actions #splashGoogle {
+      min-height:48px; color:#f2d58d; background:rgba(20,16,9,.94);
+      border:1px solid #8b6a2c; font-size:16px;
+    }
     @keyframes splashReveal {
       from { transform:scale(1.035); filter:brightness(.65); }
       to { transform:scale(1); filter:brightness(1); }
@@ -260,6 +279,11 @@
 <body>
   <div id="splashScreen" aria-label="NUR CHAT">
     <img src="nur-chat-cover.svg?v=7" alt="NUR CHAT — чёрно-золотая заставка">
+    <div class="splash-actions">
+      <button id="splashRegister" type="button">Регистрация</button>
+      <button id="splashLogin" type="button">Вход</button>
+      <button id="splashGoogle" class="oauth" data-provider="google" type="button">🌐 Войти через Google</button>
+    </div>
   </div>
   <div class="box">
     <header class="auth-brand">
@@ -700,6 +724,15 @@ function setAuthMode(mode) {
 }
 el("showRegister").addEventListener("click", () => setAuthMode("register"));
 el("showLogin").addEventListener("click", () => setAuthMode("login"));
+function openAuthFromSplash(mode) {
+  const splash = el("splashScreen");
+  if (splash) { splash.classList.add("hide"); setTimeout(() => splash.remove(), 700); }
+  el("chat").style.display = "none";
+  el("auth").style.display = "block";
+  setAuthMode(mode);
+}
+el("splashRegister").addEventListener("click", () => openAuthFromSplash("register"));
+el("splashLogin").addEventListener("click", () => openAuthFromSplash("login"));
 // SMS is the active delivery method until an official WhatsApp provider is connected.
 let phoneDeliveryMethod = "sms";
 function normalizePhone(value) {
@@ -933,17 +966,6 @@ async function initializeNURChat() {
 }
 initializeNURChat();
 </script>
-<script>
-  // Show the NUR CHAT opening screen for three seconds, then reveal sign-in.
-  window.addEventListener("load", function () {
-    window.setTimeout(function () {
-      var splash = document.getElementById("splashScreen");
-      if (splash) {
-        splash.classList.add("hide");
-        window.setTimeout(function () { splash.remove(); }, 750);
-      }
-    }, 3000);
-  });
-</script>
+
 </body>
 </html>
