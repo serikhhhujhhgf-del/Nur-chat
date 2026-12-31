@@ -759,10 +759,10 @@ let authMode = "register";
 function setAuthMode(mode) {
   authMode = mode;
   const registering = mode === "register";
-  el("authTitle").textContent = registering ? "Регистрация" : "Вход";
+  el("authTitle").textContent = registering ? "Регистрация" : "";
   el("authDescription").textContent = registering ? "Введите номер телефона для создания аккаунта." : "Введите номер телефона, чтобы получить код для входа.";
   el("phoneHelp").textContent = registering ? "Только номер телефона. Вход через Google здесь не используется." : "Код для входа будет отправлен по SMS.";
-  el("requestPhoneCode").textContent = registering ? "Зарегистрироваться по SMS" : "Получить код для входа";
+  el("requestPhoneCode").textContent = registering ? "Зарегистрироваться по SMS" : "Войти";
   el("showRegister").style.display = registering ? "inline-flex" : "none";
   el("showLogin").style.display = registering ? "none" : "inline-flex";
   el("showRegister").classList.toggle("active", registering);
