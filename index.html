@@ -863,11 +863,15 @@ el("splashGoogle").addEventListener("click", startGoogleOnly);
 // Удалён устаревший обработчик email/пароль: в текущей форме таких полей нет.
 
 
-let chatBackHandlerInstalled = false;
 let chatHistoryEntry = false;
 
+// Keep a welcome-screen history entry so Android Back returns inside NUR CHAT.
+if (!history.state || history.state.nurWelcome !== true) {
+  history.pushState({nurWelcome:true}, "", location.href);
+}
+
 function returnToFirstScreen() {
-  endCallLocal();
+  try { endCallLocal(); } catch (e) {}
   el("chat").style.display = "none";
   el("auth").style.display = "none";
   document.body.classList.remove("auth-fixed");
@@ -880,8 +884,13 @@ function returnToFirstScreen() {
 }
 
 window.addEventListener("popstate", () => {
-  if (el("chat").style.display === "block") {
+  const splash = el("splashScreen");
+  const isOnWelcome = splash && !splash.classList.contains("hide") &&
+    el("chat").style.display !== "block" && el("auth").style.display !== "block";
+  if (!isOnWelcome) {
     returnToFirstScreen();
+    // Re-arm the welcome entry; the next Back press can leave the page.
+    history.pushState({nurWelcome:true}, "", location.href);
   }
 });
 
