@@ -800,11 +800,25 @@ function openAuthFromSplash(mode) {
   setAuthMode(mode);
 }
 el("splashGuest").addEventListener("click", async () => {
-  guestTestMode = true;
-  document.body.classList.remove("auth-fixed");
-  const splash = el("splashScreen");
-  if (splash) splash.classList.add("hide");
-  await openChat();
+  const button = el("splashGuest");
+  button.disabled = true;
+  button.textContent = "Подключаем гостевой вход...";
+  status("Создаём безопасную гостевую сессию для NUR AI...");
+  try {
+    const { data, error } = await db.auth.signInAnonymously();
+    if (error) throw error;
+    if (!data?.session || !data?.user) throw new Error("Supabase не создал гостевую сессию.");
+    guestTestMode = false;
+    document.body.classList.remove("auth-fixed");
+    const splash = el("splashScreen");
+    if (splash) splash.classList.add("hide");
+    await openChat();
+    chatStatus("Гостевой вход активен. Теперь можно пользоваться NUR AI.");
+  } catch (error) {
+    status("Гостевой вход не включён в Supabase: " + (error?.message || String(error)) + ". Включите Anonymous Sign-ins в настройках Auth.");
+    button.disabled = false;
+    button.textContent = "Тестовый вход";
+  }
 });
 el("splashRegister").addEventListener("click", () => openAuthFromSplash("register"));
 el("splashLogin").addEventListener("click", () => openAuthFromSplash("login"));
