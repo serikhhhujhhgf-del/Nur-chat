@@ -336,7 +336,7 @@
     <img src="nur-chat-cover.svg?v=7" alt="NUR CHAT — чёрно-золотая заставка">
     <div class="splash-actions">
       <button id="splashRegister" type="button">Регистрация</button>
-      <button id="splashLogin" type="button">Вход</button>
+      <button id="splashLogin" type="button">Войти по номеру</button>
       <button id="splashGoogle" class="oauth" data-provider="google" type="button">🌐 Войти через Google</button>
     </div>
   </div>
@@ -763,11 +763,17 @@ function setAuthMode(mode) {
   authMode = mode;
   const registering = mode === "register";
   el("authTitle").textContent = registering ? "Регистрация" : "Войти";
-  el("authDescription").textContent = registering ? "Введите номер телефона для создания аккаунта." : "Продолжите вход через Google.";
-  el("phoneRegisterFields").style.display = registering ? "block" : "none";
+  el("authDescription").textContent = registering
+    ? "Введите номер телефона. Мы отправим SMS-код для регистрации."
+    : "Введите номер телефона, привязанный к вашему аккаунту, чтобы войти по SMS.";
+  // Регистрация и вход по номеру используют одно поле; режим определяет,
+  // разрешено ли Supabase создавать новый аккаунт.
+  el("phoneRegisterFields").style.display = "block";
+  el("requestPhoneCode").textContent = registering ? "Зарегистрироваться по SMS" : "Войти по SMS";
   el("phoneCodeArea").style.display = "none";
-  el("phoneHelp").style.display = registering ? "block" : "none";
-  el("authGoogle").style.display = registering ? "none" : "block";
+  el("phoneHelp").style.display = "block";
+  el("phoneHelp").textContent = "Код подтверждения придёт в SMS. Для входа через Google используйте отдельную кнопку на первом экране.";
+  el("authGoogle").style.display = "none";
   status("");
 }
 el("authGoogle").addEventListener("click", startGoogleOnly);
@@ -795,7 +801,7 @@ async function sendPhoneCode() {
   const phone = normalizePhone(el("phone").value);
   if (!/^\+[1-9]\d{7,14}$/.test(phone)) return status("Введите номер в международном формате, например +77001234567.");
   pendingPhone = phone;
-  status("Отправляем SMS-код...");
+  status(authMode === "register" ? "Отправляем код для регистрации..." : "Отправляем код для входа...");
   try {
     const { error } = await db.auth.signInWithOtp({
       phone,
